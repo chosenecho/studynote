@@ -269,9 +269,9 @@
       "status": "cleared",
       "license": "Apache-2.0",
       "source_kind": "original-software-and-documentation",
-      "basis": "2026-11-16 部署与依赖改动同步复核：搜索索引裁剪后同步复核，仍为第一方实现；2026-11-16 站点结构重构：更新导航与复习入口链接、术语跨课程专节，未新增第三方内容。 2026-11-16 导航改名：学习首页改为首页。",
-      "reviewed_on": "2026-11-16",
-      "sha256": "02cced0a1a3c2536360672a1a9b8d3f66b070bef99ad088a9a9dec2f2086e3cd"
+      "basis": "2026-11-16 部署与依赖改动同步复核：搜索索引裁剪后同步复核，仍为第一方实现；2026-11-16 站点结构重构：更新导航与复习入口链接、术语跨课程专节，未新增第三方内容。 2026-11-16 导航改名：学习首页改为首页。 2026-11-21 原创搜索交互整改：别名、统一摘要、课程标签、原生链接焦点及IME保护。",
+      "reviewed_on": "2026-11-21",
+      "sha256": "8fa1dc33bdf70ef1122d81a741d21f25ac5b463639d8cbae5d1e369fc0a39456"
     },
     {
       "path": "docs/assets/stylesheets/labs.css",
@@ -545,9 +545,9 @@
       "status": "cleared",
       "license": "CC-BY-4.0",
       "source_kind": "original",
-      "basis": "2026-11-16 核验本轮增补：对照已核验成书快照补入缺失定义与术语全称（ARPANET 首四结点、传输速率、单工/半双工/全双工、端口三档、AIMD、以太网与 DIX 版本、自学习与 Trunk、DHCP 两步、路由表算法、静态/动态文档与 CGI、五套参考模型、SNMP/SMI/MIB/NMS/OID 全称、MAC 与 ESP/SA/ACL、报文摘要与网络蠕虫、活动目录版本）；同步修正与成书不一致处的取值并在 errata 登记成书疑点。表述仍为本站自有文字，未收录教材原文或插图。",
-      "reviewed_on": "2026-11-16",
-      "sha256": "51f554c44f14507835323baf29f6c43b087247f3c0df03b3a16276180ff22027"
+      "basis": "2026-11-16 核验本轮增补：对照已核验成书快照补入缺失定义与术语全称（ARPANET 首四结点、传输速率、单工/半双工/全双工、端口三档、AIMD、以太网与 DIX 版本、自学习与 Trunk、DHCP 两步、路由表算法、静态/动态文档与 CGI、五套参考模型、SNMP/SMI/MIB/NMS/OID 全称、MAC 与 ESP/SA/ACL、报文摘要与网络蠕虫、活动目录版本）；同步修正与成书不一致处的取值并在 errata 登记成书疑点。表述仍为本站自有文字，未收录教材原文或插图。 2026-11-21 新增独立 CRC 短码学习拓展，声明算法约定；对照2016版大纲及第四章，不提升考纲要求，未复制教材题目或答案。",
+      "reviewed_on": "2026-11-21",
+      "sha256": "7542a4cf4c8957d356260c586997684a10ba981fd3f44e87cc5a28e4364eaa37"
     },
     {
       "path": "docs/courses/computer-networks/chapter-03.md",
@@ -563,9 +563,9 @@
       "status": "cleared",
       "license": "CC-BY-4.0",
       "source_kind": "original",
-      "basis": "2026-11-16 核验本轮增补：对照已核验成书快照补入缺失定义与术语全称（ARPANET 首四结点、传输速率、单工/半双工/全双工、端口三档、AIMD、以太网与 DIX 版本、自学习与 Trunk、DHCP 两步、路由表算法、静态/动态文档与 CGI、五套参考模型、SNMP/SMI/MIB/NMS/OID 全称、MAC 与 ESP/SA/ACL、报文摘要与网络蠕虫、活动目录版本）；同步修正与成书不一致处的取值并在 errata 登记成书疑点。表述仍为本站自有文字，未收录教材原文或插图。",
-      "reviewed_on": "2026-11-16",
-      "sha256": "fca05ffbc9bd825d65a89114b6cbe5cae76c877ffa68e2f4eba03cca94b9b159"
+      "basis": "2026-11-16 核验本轮增补：对照已核验成书快照补入缺失定义与术语全称（ARPANET 首四结点、传输速率、单工/半双工/全双工、端口三档、AIMD、以太网与 DIX 版本、自学习与 Trunk、DHCP 两步、路由表算法、静态/动态文档与 CGI、五套参考模型、SNMP/SMI/MIB/NMS/OID 全称、MAC 与 ESP/SA/ACL、报文摘要与网络蠕虫、活动目录版本）；同步修正与成书不一致处的取值并在 errata 登记成书疑点。表述仍为本站自有文字，未收录教材原文或插图。 2026-11-21 新增独立争用期简化模型，复算时延及长度，区分模型下界与教材64B标准；未复制教材题目或答案。",
+      "reviewed_on": "2026-11-21",
+      "sha256": "b53bf30f492c562a643db14d6ba569f3f13603bdabfd0a6ee6968b3f33f00a62"
     },
     {
       "path": "docs/courses/computer-networks/chapter-05.md",
@@ -581,9 +581,9 @@
       "status": "cleared",
       "license": "CC-BY-4.0",
       "source_kind": "original",
-      "basis": "2026-11-16 核验本轮增补：对照已核验成书快照补入缺失定义与术语全称（ARPANET 首四结点、传输速率、单工/半双工/全双工、端口三档、AIMD、以太网与 DIX 版本、自学习与 Trunk、DHCP 两步、路由表算法、静态/动态文档与 CGI、五套参考模型、SNMP/SMI/MIB/NMS/OID 全称、MAC 与 ESP/SA/ACL、报文摘要与网络蠕虫、活动目录版本）；同步修正与成书不一致处的取值并在 errata 登记成书疑点。表述仍为本站自有文字，未收录教材原文或插图。",
-      "reviewed_on": "2026-11-16",
-      "sha256": "e0da8fe21606060832f6103b65afc4786a8f220f184cc7cf951c8ba11557f577"
+      "basis": "2026-11-16 核验本轮增补：对照已核验成书快照补入缺失定义与术语全称（ARPANET 首四结点、传输速率、单工/半双工/全双工、端口三档、AIMD、以太网与 DIX 版本、自学习与 Trunk、DHCP 两步、路由表算法、静态/动态文档与 CGI、五套参考模型、SNMP/SMI/MIB/NMS/OID 全称、MAC 与 ESP/SA/ACL、报文摘要与网络蠕虫、活动目录版本）；同步修正与成书不一致处的取值并在 errata 登记成书疑点。表述仍为本站自有文字，未收录教材原文或插图。 2026-11-21 对照2016版第六章125–135行，澄清FTP主动/被动数据连接适用范围。",
+      "reviewed_on": "2026-11-21",
+      "sha256": "693c87e1a05235b41667be1c822dce3aedf95d1f38991b85ca8c9b93153d109f"
     },
     {
       "path": "docs/courses/computer-networks/chapter-07.md",
@@ -662,9 +662,9 @@
       "status": "cleared",
       "license": "CC-BY-4.0",
       "source_kind": "original-learning-content",
-      "basis": "2026-11-10 核验文字润色：讲解句与本章小结改成更自然的句子节奏，删掉套话、自指与破折号，句式按内容重排；表格、必背清单、数字与公式、练习、锚点未变，未新增事实。",
-      "reviewed_on": "2026-11-17",
-      "sha256": "5c3221abc5f32c6073aa232fec304e03290815893473bf82c6615c883f8d0dc6"
+      "basis": "2026-11-10 核验文字润色：讲解句与本章小结改成更自然的句子节奏，删掉套话、自指与破折号，句式按内容重排；表格、必背清单、数字与公式、练习、锚点未变，未新增事实。 2026-11-21 同步FTP主动/被动连接条件及端口口径，未收录教材原题答案。",
+      "reviewed_on": "2026-11-21",
+      "sha256": "a55751aac281c05175f4a7f40e25e6542f9b3e6759fac830e3099b6a00fb1255"
     },
     {
       "path": "docs/courses/computer-networks/exam/07.md",
@@ -941,9 +941,9 @@
       "status": "cleared",
       "license": "CC-BY-4.0",
       "source_kind": "original",
-      "basis": "2026-11-16 核验多媒体第 2 章两处补写：硬件系统组成补入通用计算机、输入输出设备与适配器的成书表述；三维扫描仪补入点云与三维重建的解释。均据已核验成书快照，未新增书外事实。；2026-11-16 内容评估批次按成书逐条补写并复核。",
-      "reviewed_on": "2026-11-16",
-      "sha256": "705ee05c437505648025ec85493e7dfb1b939631a4f409613edda9c7ef843198"
+      "basis": "2026-11-16 核验多媒体第 2 章两处补写：硬件系统组成补入通用计算机、输入输出设备与适配器的成书表述；三维扫描仪补入点云与三维重建的解释。均据已核验成书快照，未新增书外事实。；2026-11-16 内容评估批次按成书逐条补写并复核。 2026-11-21 对照2021第三版第二章162–164行保留容量段落例值，显式记录规格、层数、单位条件待核，未确认实际介质规格。",
+      "reviewed_on": "2026-11-21",
+      "sha256": "943bf37ca9b9cf0fb8f39488dee2894845287043ec5dfa18166ef230f57bc21e"
     },
     {
       "path": "docs/courses/multimedia-technology/chapter-03.md",
@@ -1022,9 +1022,9 @@
       "status": "cleared",
       "license": "CC-BY-4.0",
       "source_kind": "original-learning-content",
-      "basis": "2026-11-10 核验文字润色：讲解句与本章小结改成更自然的句子节奏，删掉套话、自指与破折号，句式按内容重排；表格、必背清单、数字与公式、练习、锚点未变，未新增事实。；2026-11-16 内容评估批次按成书逐条补写并复核。",
-      "reviewed_on": "2026-11-17",
-      "sha256": "6518a92fc597a39e01987e50cc713e1cc7e437b3d7c8777bbd35d2c7aabe63d1"
+      "basis": "2026-11-10 核验文字润色：讲解句与本章小结改成更自然的句子节奏，删掉套话、自指与破折号，句式按内容重排；表格、必背清单、数字与公式、练习、锚点未变，未新增事实。；2026-11-16 内容评估批次按成书逐条补写并复核。 2026-11-21 同步教材容量例值与规格条件待核说明，未收录教材原题答案。",
+      "reviewed_on": "2026-11-21",
+      "sha256": "880761d8368fbf972f41bbcd719c1e6c97fbe2c7bd8abb296b59dcb2a2afc24e"
     },
     {
       "path": "docs/courses/multimedia-technology/exam/03.md",
@@ -1049,9 +1049,9 @@
       "status": "cleared",
       "license": "CC-BY-4.0",
       "source_kind": "original-learning-content",
-      "basis": "2026-11-10 核验文字润色：讲解句与本章小结改成更自然的句子节奏，删掉套话、自指与破折号，句式按内容重排；表格、必背清单、数字与公式、练习、锚点未变，未新增事实。；2026-11-16 内容评估批次按成书逐条补写并复核。",
-      "reviewed_on": "2026-11-17",
-      "sha256": "888c2a7ef85754ff884ef4c8947c03b99d4758d5161ffced63087062b6fbcdae"
+      "basis": "2026-11-10 核验文字润色：讲解句与本章小结改成更自然的句子节奏，删掉套话、自指与破折号，句式按内容重排；表格、必背清单、数字与公式、练习、锚点未变，未新增事实。；2026-11-16 内容评估批次按成书逐条补写并复核。 2026-11-21 对照2021第三版第五章补足频率表述并独立复算PCM单位，KB与KiB条件同步题目和答案。",
+      "reviewed_on": "2026-11-21",
+      "sha256": "e95cc63b36cdb7004972f709a4069cc9cc9ba0f2d083d0541b203fed4214c5e9"
     },
     {
       "path": "docs/courses/multimedia-technology/exam/06.md",
@@ -1576,6 +1576,15 @@
       "sha256": "31b305525b5e8dd4633f23595ad4b46203f2096a27dca208d1ce75a149a7f500"
     },
     {
+      "path": "handbook/issue-remediation-sop.md",
+      "status": "cleared",
+      "license": "Apache-2.0",
+      "source_kind": "original-software-and-documentation",
+      "basis": "2026-11-21 原创项目维护流程：依据本仓库既有 SOP、内容政策、性能决策及本轮 issue 复核结果编写；已检查命令、验收条件与授权边界，未收录教材原题、答案或内部来源快照。",
+      "reviewed_on": "2026-11-21",
+      "sha256": "2ab44e0e31c9e5bfa45263d4d01de60587438895f0979f0a606e6a8c78b678df"
+    },
+    {
       "path": "handbook/plans/2026-11-04-seo-geo-baseline.json",
       "status": "cleared",
       "license": "Apache-2.0",
@@ -1702,6 +1711,51 @@
       "basis": "2026-11-17 复核：本项目独立撰写的整改执行记录，依据仓库内检查器、回归测试与 artifacts 下本轮原始证据；引用教材与真题只作核对依据，正文不含成书原文，不分发第三方材料。"
     },
     {
+      "path": "handbook/plans/2026-11-18-pdp-results.md",
+      "status": "cleared",
+      "license": "Apache-2.0",
+      "source_kind": "original-software-and-documentation",
+      "basis": "原创项目维护文档，基于项目决策、仓库工具和本站测量，不含第三方引文。",
+      "reviewed_on": "2026-11-18",
+      "sha256": "2679395b1dc772fe04283f017c3a43a43d640aa17ab6d708cd586a45e1f982e5"
+    },
+    {
+      "path": "handbook/plans/2026-11-18-pdp.md",
+      "status": "cleared",
+      "license": "Apache-2.0",
+      "source_kind": "original-software-and-documentation",
+      "basis": "原创项目维护文档，基于项目决策、仓库工具和本站测量，不含第三方引文。",
+      "reviewed_on": "2026-11-18",
+      "sha256": "9bafcf794c648ceca38123b5a8f6452b08f1105fe8412ce031c1374756c5911d"
+    },
+    {
+      "path": "handbook/plans/2026-11-18-pdr.md",
+      "status": "cleared",
+      "license": "Apache-2.0",
+      "source_kind": "original-software-and-documentation",
+      "basis": "2026-11-18 复核：原创产品定义与迭代计划，基于仓库评估与确认的产品决定，不含第三方引文。",
+      "reviewed_on": "2026-11-18",
+      "sha256": "fb6d2478c47169422e0ef4b1ad06efb1e652daadf1d066d2009ca0c3c999c186"
+    },
+    {
+      "path": "handbook/plans/2026-11-21-issue-remediation-results.md",
+      "status": "cleared",
+      "license": "Apache-2.0",
+      "source_kind": "original-software-and-documentation",
+      "basis": "原创整改结果记录，依据代码差异、独立复核及本地验证；未包含教材快照和原题答案。",
+      "reviewed_on": "2026-11-21",
+      "sha256": "c8c0183da9ea1307d1d68993f3f259dfb09e07d97bbc6636388c213df79ca520"
+    },
+    {
+      "path": "handbook/project-sop.md",
+      "status": "cleared",
+      "license": "Apache-2.0",
+      "source_kind": "original-software-and-documentation",
+      "basis": "原创项目维护文档，基于项目决策、仓库工具和本站测量，不含第三方引文。",
+      "reviewed_on": "2026-11-18",
+      "sha256": "4fdc089a04fb25c29f1e6d246b0ada5a3c08904a82a85292333016360af584c4"
+    },
+    {
       "path": "handbook/seo.md",
       "status": "cleared",
       "license": "Apache-2.0",
@@ -1718,42 +1772,6 @@
       "basis": "第一方软件、独立编写的随堂题库及维护文档；已审阅正文和默认案例，未保留教材题目或答案表达。编辑过程见 archive/releases/2026-11-04-open-content.md。",
       "reviewed_on": "2026-11-04",
       "sha256": "a74855cdc2f557a7e755e2bb996f71709e0081345cd0a88d06e62be1a1c7e666"
-    },
-    {
-      "path": "handbook/plans/2026-11-18-pdr.md",
-      "status": "cleared",
-      "license": "Apache-2.0",
-      "source_kind": "original-software-and-documentation",
-      "basis": "2026-11-18 复核：原创产品定义与迭代计划，基于仓库评估与确认的产品决定，不含第三方引文。",
-      "reviewed_on": "2026-11-18",
-      "sha256": "fb6d2478c47169422e0ef4b1ad06efb1e652daadf1d066d2009ca0c3c999c186"
-    },
-    {
-      "path": "handbook/plans/2026-11-18-pdp.md",
-      "status": "cleared",
-      "license": "Apache-2.0",
-      "source_kind": "original-software-and-documentation",
-      "basis": "原创项目维护文档，基于项目决策、仓库工具和本站测量，不含第三方引文。",
-      "reviewed_on": "2026-11-18",
-      "sha256": "9bafcf794c648ceca38123b5a8f6452b08f1105fe8412ce031c1374756c5911d"
-    },
-    {
-      "path": "handbook/plans/2026-11-18-pdp-results.md",
-      "status": "cleared",
-      "license": "Apache-2.0",
-      "source_kind": "original-software-and-documentation",
-      "basis": "原创项目维护文档，基于项目决策、仓库工具和本站测量，不含第三方引文。",
-      "reviewed_on": "2026-11-18",
-      "sha256": "2679395b1dc772fe04283f017c3a43a43d640aa17ab6d708cd586a45e1f982e5"
-    },
-    {
-      "path": "handbook/project-sop.md",
-      "status": "cleared",
-      "license": "Apache-2.0",
-      "source_kind": "original-software-and-documentation",
-      "basis": "原创项目维护文档，基于项目决策、仓库工具和本站测量，不含第三方引文。",
-      "reviewed_on": "2026-11-18",
-      "sha256": "4fdc089a04fb25c29f1e6d246b0ada5a3c08904a82a85292333016360af584c4"
     }
   ]
 }

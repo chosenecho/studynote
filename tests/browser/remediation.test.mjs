@@ -62,6 +62,31 @@ try{
   assert.match(await page.locator('.headerlink').first().getAttribute('aria-label'),/链接到/);
   await page.locator('[data-reading-size]').selectOption('16');
   ok('Table and disclosure font scales with reading size; navigation resolves unique question anchors');
+  await page.goto(base+'/courses/computer-networks/chapter-09/',{waitUntil:'networkidle'});
+  const rows=page.locator('article table').first().locator('tbody tr');
+  for (const [index,numbers] of [[0,[1,4,9]],[1,[2,3,4,5]]]) {
+    assert.deepEqual(await rows.nth(index).locator('td').last().locator('a').evaluateAll(links=>links.map(link=>link.getAttribute('href'))),numbers.map(n=>'#exercise-'+n));
+  }
+  await rows.first().locator('a[href="#exercise-9"]').click();
+  await page.waitForFunction(()=>location.hash==='#exercise-9');
+  assert.equal(await page.locator('#exercise-9').count(),1);
+  for (const [slug,last] of [['operating-systems','06'],['computer-organization','06'],['computer-networks','09'],['multimedia-technology','09']]) {
+    await page.goto(base+`/courses/${slug}/exam/${last}/`,{waitUntil:'networkidle'});
+    assert.equal(await page.locator('head link[rel="next"]').count(),0,'Course terminal head stops next: '+slug);
+    assert.equal(await page.locator('.md-footer__link--next').count(),0,'Course terminal footer stops next: '+slug);
+    await page.goto(base+`/courses/${slug}/chapter-01/`,{waitUntil:'networkidle'});
+    assert.match(await page.locator('.md-footer__link--next').getAttribute('href'),/chapter-02/);
+  }
+  ok('Multi-section navigation links every question, while all four course boundaries stop head/footer next without breaking within-course next');
+  for (const size of [{width:390,height:844},{width:1280,height:720}]) {
+    await page.setViewportSize(size);
+    await page.goto(base+'/courses/operating-systems/chapter-02/#s10',{waitUntil:'networkidle'});
+    await page.evaluate(()=>document.fonts.ready);
+    const landing=await page.locator('#s10').evaluate(el=>({top:el.getBoundingClientRect().top,header:document.querySelector('.md-header').getBoundingClientRect().bottom}));
+    assert(landing.top>=landing.header-1&&landing.top< size.height/2,'Cross-page section anchor stays below fixed header: '+JSON.stringify({size,landing}));
+  }
+  await page.setViewportSize({width:1280,height:900});
+  ok('Cross-page section anchors remain visible below the fixed header at mobile and short desktop sizes');
   let release;
   const hold=new Promise(resolve=>release=resolve);
   await page.route('**/figures/*.svg',async route=>{await hold;await route.continue();});

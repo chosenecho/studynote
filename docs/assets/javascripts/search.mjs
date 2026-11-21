@@ -20,7 +20,16 @@ if (root) {
   originalTrigger.replaceWith(trigger);
   let worker = null, controller = null, ready = false, loading = false, failed = false, generation = 0, timer = 0, queryTimeout = 0;
   const pendingQueries = [];
-  const aliases = {FCFS: '先来先服务', SPF: '短进程优先', SJF: '短进程优先', RR: '时间片轮转', CPU: '处理器', DRAM: '动态随机存储器', ISA: '指令系统', DOS: '操作系统', PCB: '进程控制块', TLB: '快表', DMA: '直接存储器存取'};
+  const aliases = {FCFS: '先来先服务', SPF: '短进程优先', SJF: '短进程优先', RR: '时间片轮转', CPU: '处理器', DRAM: '动态随机存储器', ISA: '指令系统', DOS: '操作系统', PCB: '进程控制块', TLB: '快表', DMA: '直接存储器存取', INODE: 'i 结点'};
+  // Only established equivalents expand automatically; other abbreviations keep
+  // the existing explicit suggestion so a broad alias cannot silently change intent.
+  function searchQuery(value) {
+    const key = value.trim().toLowerCase().replace(/\s+/g, ' ');
+    if (/^p\s*v\s*操作$/.test(key)) return '信号量';
+    if (/^(inode|i\s*[结节]点|索引[结节]点)$/.test(key)) return 'i 结点';
+    return value.trim();
+  }
+  const courseNames = {'operating-systems': '操作系统', 'computer-organization': '计算机组成原理', 'computer-networks': '计算机网络', 'multimedia-technology': '多媒体技术'};
   let documents = [];
   let byLocation = new Map();
   let lastQuery = '';
@@ -105,7 +114,7 @@ if (root) {
     input.setAttribute('aria-busy', 'true');
     meta.textContent = '正在搜索…';
     pendingQueries.push(lastQuery);
-    worker.postMessage({type: 2, data: lastQuery});
+    worker.postMessage({type: 2, data: searchQuery(lastQuery)});
     queryTimeout = window.setTimeout(() => fail('搜索未能完成，请重新加载搜索或浏览首页。'), 4000);
   }
   function safeMarkup(html) {
@@ -120,7 +129,7 @@ if (root) {
     return copy(parsed.body);
   }
   function queryParts() {
-    return lastQuery.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+    return searchQuery(lastQuery).toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
   }
   // The worker returns markup with <mark> highlights, so match against the plain
   // copy of the same entry instead of the rendered one.
@@ -172,6 +181,30 @@ if (root) {
     }
     return [...groups.values()];
   }
+  // Build every excerpt from the same plain index entry: the worker may return
+  // the full section while fallback results are already shortened. Keep the match
+  // in view and bound visible text to 220 characters plus at most two ellipses.
+  function excerpt(doc) {
+    const text = plainDoc(doc).text.replace(/\s+/g, ' ').trim();
+    const parts = queryParts();
+    const lower = text.toLowerCase();
+    const positions = parts.map(part => lower.indexOf(part)).filter(index => index >= 0);
+    const start = Math.max(0, (positions.length ? Math.min(...positions) : 0) - 50);
+    const body = text.slice(start, start + 220);
+    const fragment = document.createDocumentFragment();
+    if (start) fragment.append('…');
+    const pattern = parts.length ? new RegExp(parts.map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'giu') : null;
+    let offset = 0;
+    for (const match of pattern ? body.matchAll(pattern) : []) {
+      fragment.append(body.slice(offset, match.index));
+      const mark = document.createElement('mark');
+      mark.textContent = match[0]; fragment.append(mark);
+      offset = match.index + match[0].length;
+    }
+    fragment.append(body.slice(offset));
+    if (start + body.length < text.length) fragment.append('…');
+    return fragment;
+  }
   // Text decides membership, the worker decides order: keep the worker groups whose
   // entries really contain the query, then append the pages it missed. The worker's
   // tokenizer splits only on whitespace and punctuation, so a Chinese phrase reaches it
@@ -220,7 +253,14 @@ if (root) {
         const title = document.createElement(i ? 'h3' : 'h2');
         title.append(safeMarkup(doc.title));
         article.append(title);
-        if (doc.text) { const snippet = document.createElement('p'); snippet.append(safeMarkup(doc.text)); article.append(snippet); }
+        const course = courseNames[url.pathname.match(/\/courses\/([^/]+)\//)?.[1]];
+        if (course) {
+          const label = document.createElement('small');
+          label.className = 'search-course-label';
+          label.textContent = course;
+          article.prepend(label);
+        }
+        if (doc.text) { const snippet = document.createElement('p'); snippet.append(excerpt(doc)); article.append(snippet); }
         link.append(article);
         row.append(link);
         shown++;
@@ -311,7 +351,25 @@ if (root) {
     }, 0);
   });
   root.addEventListener('keydown', event => {
-    if (event.key === 'Escape') { event.preventDefault(); setOpen(false, true); }
+    // Enter confirms Chinese/Japanese candidates; Safari may report that key as
+    // 229 after compositionend. Do not navigate or close during IME confirmation.
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === 'Escape') { event.preventDefault(); setOpen(false, true); return; }
+    const links = [...list.querySelectorAll('.md-search-result__link')];
+    const index = links.indexOf(event.target);
+    if (event.target !== input && index < 0) return;
+    if (input.value.trim() !== lastQuery) return;
+    if (event.key === 'Enter' && event.target === input && links.length && !input.hasAttribute('aria-busy')) {
+      event.preventDefault(); links[0].click(); return;
+    }
+    if (!['ArrowDown', 'ArrowUp'].includes(event.key) || !links.length || input.hasAttribute('aria-busy')) return;
+    event.preventDefault();
+    // Keep native list/link semantics and move real focus, rather than assigning
+    // option roles to navigable result cards or trapping Tab in a custom widget.
+    if (event.key === 'ArrowUp' && index === 0) { input.focus(); return; }
+    const next = index < 0 ? (event.key === 'ArrowDown' ? 0 : links.length - 1) : Math.min(links.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1));
+    links[next].focus({preventScroll: true});
+    links[next].scrollIntoView({block: 'nearest'});
   });
   // Labels inside the search UI are a single toggle: open when the panel is closed,
   // close when it is open. The state is captured on pointerdown, because losing focus
@@ -350,7 +408,7 @@ if (root) {
   const content = document.querySelector('.md-content__inner');
   const highlight = new URL(location.href).searchParams.get('h') || '';
   if (content && highlight.length <= 100 && config.features?.includes('search.highlight')) {
-    const terms = [...new Set(highlight.match(/[\p{L}\p{N}]+/gu) || [])].sort((a, b) => b.length - a.length);
+    const terms = [...new Set(searchQuery(highlight).match(/[\p{L}\p{N}]+/gu) || [])].sort((a, b) => b.length - a.length);
     if (terms.length) {
       const pattern = new RegExp(terms.map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'giu');
       const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT, {acceptNode(node) {

@@ -81,10 +81,13 @@ def exercise_navigation(text):
     """Resolve question-number cells without mistaking syllabus numbers for exercises."""
     def links(match):
         numbers = re.findall(r'\d+', match[2])
-        return match[1] + '、'.join(f'[{n}](#exercise-{n})' for n in numbers) + ' |'
+        return match[1] + ' ' + '、'.join(f'[{n}](#exercise-{n})' for n in numbers) + ' |'
     head, separator, body = text.partition('\n## 1 ')
     head = head.replace('| 练习 |', '| 题号 |')
-    head = re.sub(r'(\|\s*\[第 \d+ 节\]\(#s\d+\)\s*\|)\s*([\d、，, ]+)\s*\|', links, head)
+    sections = r'\[第 \d+ 节\]\(#s\d+\)'
+    head = re.sub(
+        rf'(\|\s*{sections}(?:\s*[、，,]\s*{sections})*\s*\|)\s*([\d、，, ]+)\s*\|',
+        links, head)
     return head + separator + body
 
 
@@ -96,6 +99,17 @@ def on_config(config):
         + '的原创课程笔记、练习与交互实验。'
     )
     return config
+
+
+def on_nav(nav, config, files):
+    """End forward reading at course boundaries in both footer and rel=next."""
+    prefixes = tuple(f'courses/{course["slug"]}/' for course in COURSES)
+    for page in nav.pages:
+        prefix = next((prefix for prefix in prefixes if page.file.src_uri.startswith(prefix)), None)
+        if prefix and page.next_page and not page.next_page.file.src_uri.startswith(prefix):
+            # Material renders both links from this shared Page property.
+            page.next_page = None
+    return nav
 
 
 def link_chapters(text, course):

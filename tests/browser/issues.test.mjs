@@ -58,8 +58,59 @@ try {
     await page.waitForFunction(term => [...document.querySelectorAll('.md-search-result__link')].some(a => new URL(a.href).searchParams.get('h') === term), term);
     assert.match(await page.locator('.md-search-result__meta').innerText(), /\d+ 个/);
   }
-  await query.fill('死锁');
-  await page.waitForFunction(() => [...document.querySelectorAll('.md-search-result__link')].some(a => new URL(a.href).searchParams.get('h') === '死锁'));
+  const searchFor = async term => {
+    await query.fill(term);
+    await page.waitForFunction(term => !document.querySelector('.md-search__input').hasAttribute('aria-busy') && [...document.querySelectorAll('.md-search-result__link')].some(a => new URL(a.href).searchParams.get('h') === term), term);
+    return page.locator('.md-search-result__link').evaluateAll(links => [...new Set(links.map(link => new URL(link.href).pathname))].sort());
+  };
+  const pvPages = await searchFor('PV 操作');
+  assert.deepEqual(await searchFor('PV操作'), pvPages, 'Equivalent PV spellings return the same pages');
+  assert(pvPages.includes('/courses/operating-systems/chapter-02/'), 'PV search reaches the semaphore explanation');
+  const inodePages = await searchFor('inode');
+  assert(inodePages.includes('/courses/operating-systems/chapter-05/'), 'inode reaches the i-node explanation');
+  assert.deepEqual(await searchFor('索引节点'), inodePages, 'Established i-node terminology shares the same target pages');
+  ok('PV whitespace variants and inode aliases reach the relevant operating-system explanations');
+  for (const term of ['死锁', '补码', '量化']) {
+    await searchFor(term);
+    const sizes = await page.locator('.md-search-result__article p').evaluateAll(nodes => nodes.map(node => node.textContent.length));
+    assert(sizes.length && sizes.every(size => size <= 222), `${term}: every worker/fallback snippet is bounded`);
+    const links = page.locator('.md-search-result__link');
+    assert.equal(await page.locator('.md-search-result__meta').innerText(), `${await links.count()} 个符合条件的结果`);
+    assert(await page.locator('.search-course-label').count() > 0, 'Course results identify their course');
+  }
+  ok('Worker and fallback excerpts stay within 220 characters plus ellipses, with accurate counts and course labels');
+  const firstResult = page.locator('.md-search-result__link').first();
+  await query.press('ArrowDown');
+  assert(await firstResult.evaluate(link => link === document.activeElement));
+  await firstResult.press('ArrowDown');
+  assert(await page.locator('.md-search-result__link').nth(1).evaluate(link => link === document.activeElement));
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  assert(await query.evaluate(input => input === document.activeElement));
+  const beforeComposition = page.url();
+  await page.evaluate(() => {
+    window.searchResultClicks = 0;
+    window.holdSearchNavigation = true;
+    document.querySelector('.md-search-result__list').addEventListener('click', event => {
+      if (event.target.closest('.md-search-result__link')) {
+        window.searchResultClicks++;
+        if (window.holdSearchNavigation) event.preventDefault();
+      }
+    });
+  });
+  await query.dispatchEvent('keydown', {key: 'Enter', code: 'Enter', isComposing: true, bubbles: true, cancelable: true});
+  await query.dispatchEvent('keydown', {key: 'Enter', code: 'Enter', keyCode: 229, bubbles: true, cancelable: true});
+  assert.equal(await page.evaluate(() => window.searchResultClicks), 0, 'IME confirmation never clicks a search result');
+  assert.equal(page.url(), beforeComposition, 'IME confirmation never follows a search result');
+  await query.press('Enter');
+  assert.equal(await page.evaluate(() => window.searchResultClicks), 1, 'Ordinary Enter clicks exactly one result');
+  await page.evaluate(() => { window.holdSearchNavigation = false; });
+  const destination = await firstResult.getAttribute('href');
+  await Promise.all([page.waitForURL(destination), query.press('Enter')]);
+  assert.equal(page.url(), destination, 'Enter from the field follows the first result');
+  await page.goto(beforeComposition, {waitUntil: 'networkidle'});
+  await searchFor('死锁');
+  ok('Arrow keys move native result focus, Enter opens a result, and IME confirmation stays in the field');
   assert.match(await page.locator('.md-search-result__link').first().innerText(), /死锁与必要条件/);
   ok('Chinese search keeps the Lunr-ranked chapter result instead of replacing it wholesale with fallback ordering');
   assert.equal((await page.locator('.md-search-result__list').innerText()).includes('<p>'), false, 'Fallback snippets omit HTML tags');

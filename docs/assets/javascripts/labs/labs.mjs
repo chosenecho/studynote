@@ -58,7 +58,7 @@ const configs = {
   if(routes.length)steps.push({title:'最长前缀匹配',body:r.matches.length?'匹配项：'+r.matches.join('、')+'；选择 '+r.route+'。':'没有匹配路由。'});
   return {answer:r.network,summary:'地址块 '+r.network+'/'+r.prefix+'；范围 '+r.network+'–'+r.last+(r.route?'；路由 '+r.route:''),steps};
  }},
- complement: {fields:[select('width','补码位宽',[[4,'4 位'],[8,'8 位'],[16,'16 位']],'8'),select('operation','运算',[['add','A + B'],['sub','A − B']],'add'),number('a','操作数 A（十进制）',100,-32768,32767),number('b','操作数 B（十进制）',40,-32768,32767)],prediction:select('prediction','预测有符号溢出（可不选）',[['','暂不预测'],['溢出','溢出'],['未溢出','未溢出']],'') ,run(get){
+ complement: {fields:[select('width','补码位宽',[[4,'4 位'],[8,'8 位'],[16,'16 位']],'8'),select('operation','运算',[['add','A + B'],['sub','A − B']],'add'),number('a','操作数 A（十进制）',100,-128,127),number('b','操作数 B（十进制）',40,-128,127)],prediction:select('prediction','预测有符号溢出（可不选）',[['','暂不预测'],['溢出','溢出'],['未溢出','未溢出']],'') ,run(get){
   const width=Number(get('width')), min=-(2**(width-1)),max=2**(width-1)-1;
   const a=get('a',x=>integer(x,min,max,'操作数 A')),b=get('b',x=>integer(x,min,max,'操作数 B')),op=get('operation'),r=complement(a,b,width,op);
   return {answer:r.overflow?'溢出':'未溢出',summary:(r.overflow?'发生有符号溢出':'未发生有符号溢出')+'；低 '+width+' 位解释为 '+r.signed,steps:[{title:'确认范围与编码',body:width+' 位范围为 '+min+' 到 '+max+'。A：'+r.a+'；B：'+r.b+'。'},{title:'做模 2^n 加法',body:(op==='sub'?'把 −B 按模 2^n 编码为 '+r.effectiveB+'，加到 A 上。':'将两操作数编码相加。')+'只保留低 '+width+' 位，得到 '+r.bits+'。'},{title:'分别解释两个结果',body:'真实数学结果为 '+r.real+'；低位模式按有符号补码解释为 '+r.signed+'。'+(r.overflow?'真实结果超出范围，发生溢出。':'真实结果在范围内，没有溢出。')}]};
@@ -89,6 +89,19 @@ function mountLab(root,kind) {
  };
  const showError=(el,message)=>{el.setAttribute('aria-invalid','true');root.querySelector('#'+el.id+'-error').textContent=message;};
  const resetResult=()=>{result.innerHTML='<p>参数已更新，请重新运行核对。</p>';};
+ function syncComplementBounds(showInvalid=false){
+  if(kind!=='complement')return true;
+  const width=Number(form.elements.namedItem('width').value), min=-(2**(width-1)), max=2**(width-1)-1;
+  let valid=true;
+  for(const name of ['a','b']){
+   const el=form.elements.namedItem(name);
+   el.min=String(min);el.max=String(max);
+   root.querySelector('#'+el.id+'-help').textContent=width+' 位有符号整数，范围 '+min+' 到 '+max+'。';
+   clearError(el);
+   if(!el.validity.valid){valid=false;if(showInvalid)showError(el,validationMessage(el));}
+  }
+  return valid;
+ }
  function persist(output){
   try{sessionStorage.setItem(storageKey,JSON.stringify({v:1,values:Object.fromEntries(controls().map(el=>[el.name,el.value])),result:output}));}catch{/* Blocked storage only disables restore. */}
  }
@@ -111,7 +124,8 @@ function mountLab(root,kind) {
    if(el.type==='number'&&!/^-?\d+$/.test(value))continue;
    el.value=value;
   }
-  const savedResult=saved.result;
+  if(!syncComplementBounds(true)){resetResult();return;}
+   const savedResult=saved.result;
   if(!savedResult||typeof savedResult!=='object')return;
   if(typeof savedResult.summary!=='string'||typeof savedResult.feedback!=='string')return;
   if(!Array.isArray(savedResult.steps)||!savedResult.steps.length)return;
@@ -119,15 +133,17 @@ function mountLab(root,kind) {
   showResult(savedResult,savedResult.feedback,savedResult.visible);
  }
  form.addEventListener('input',e=>{clearError(e.target);resetResult();persist(null);});
- form.addEventListener('change',()=>{resetResult();persist(null);});
+ form.addEventListener('change',e=>{if(e.target.name==='width')syncComplementBounds(true);resetResult();persist(null);});
  form.addEventListener('focusout',e=>{
   // Avoid moving the submit button between pointerdown and click.
   if(e.relatedTarget?.matches('button[type=submit],button[type=reset]'))return;
   if(e.target.willValidate&&!e.target.validity.valid)showError(e.target,validationMessage(e.target));
  });
- form.addEventListener('reset',()=>{
+ form.addEventListener('reset',e=>{
+   e.preventDefault();
   controls().forEach(clearError);
   for(const [name,value] of Object.entries(examples)){const el=form.elements.namedItem(name);if(el)el.value=value;}
+  syncComplementBounds();
   resetResult();persist(null);
  });
  form.addEventListener('submit',e=>{
@@ -142,6 +158,7 @@ function mountLab(root,kind) {
    showResult(output,feedback,1);persist({summary:output.summary,steps:output.steps,feedback,visible:1});result.focus({preventScroll:true});
   }catch(error){result.textContent=error.field?'检查未通过：请改正下方标出的字段。':'未运行：'+error.message;persist(null);}
  });
+ syncComplementBounds();
  restore();
 }
 

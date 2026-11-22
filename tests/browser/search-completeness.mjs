@@ -13,7 +13,26 @@ import {chromium} from 'playwright';
 const target = process.argv[2] || 'dist';
 const remote = /^https?:\/\//.test(target);
 const root = path.resolve(remote ? 'dist' : target);
-const terms = ['死锁', '中断', '页表', '加密', 'SPOOLing', '索引', '抖动', '子网', 'TCP', '缓存', '帧', '调度'];
+const legacyTerms = ['死锁', '中断', '页表', '加密', 'SPOOLing', '索引', '抖动', '子网', 'TCP', '缓存', '帧', '调度'];
+// #45 query expectations use literal corpus evidence, not the implementation's
+// former 60% bigram heuristic (which admitted unrelated 磁盘 + 调度 passages).
+const expectations = {
+  信号量: {must: ['labs/semaphore/'], first: /信号量/},
+  死锁: {must: ['courses/operating-systems/chapter-03/'], first: /死锁与必要条件/},
+  死锁避免: {variants: ['避免死锁', '银行家算法'], must: ['courses/operating-systems/chapter-03/', 'labs/banker/'], top: ['courses/operating-systems/chapter-03/#s9', 'courses/operating-systems/chapter-03/#s10']},
+  页面置换: {must: ['courses/operating-systems/chapter-04/', 'labs/paging/'], first: /页面置换/},
+  磁盘调度: {must: ['courses/operating-systems/chapter-06/'], top: ['courses/operating-systems/chapter-06/#s9']},
+  'PV操作': {variants: ['信号量'], must: ['courses/operating-systems/chapter-02/', 'labs/semaphore/']},
+  'PV 操作': {variants: ['信号量']},
+  inode: {variants: ['i 结点'], must: ['courses/operating-systems/chapter-05/']},
+  索引节点: {variants: ['i 结点']},
+  TLB: {variants: ['TLB', '快表'], must: ['courses/operating-systems/chapter-04/', 'labs/address/']},
+  快表: {variants: ['TLB', '快表']},
+  补码: {must: ['courses/computer-organization/chapter-02/', 'labs/complement/'], first: /补码/},
+  量化: {must: ['courses/computer-networks/chapter-02/', 'courses/multimedia-technology/chapter-05/'], first: /量化/},
+  qzxvnonexistent: {must: []}
+};
+const terms = [...new Set([...legacyTerms, ...Object.keys(expectations)])];
 const types = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript',
   '.mjs': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json'};
 
@@ -21,22 +40,15 @@ function page(html) {
   return String(html).replace(/<[^>]*>/g, '').toLowerCase();
 }
 
-// Same membership rule as the panel: the part appears literally, or — for a Han run of
-// three or more characters — most of its adjacent pairs do.
-function matches(doc, parts) {
-  const content = page(doc.title) + ' ' + page(doc.text);
-  return parts.every(part => {
-    if (content.includes(part)) return true;
-    if (!/^[\p{Script=Han}]{3,}$/u.test(part)) return false;
-    const grams = [...new Set(Array.from(part).slice(1).map((char, i) => part[i] + char))];
-    return grams.filter(gram => content.includes(gram)).length >= Math.ceil(grams.length * .6);
-  });
-}
-
 function truthPages(index, term) {
-  const parts = term.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+  const variants = expectations[term]?.variants || [term];
   const pages = new Set();
-  for (const doc of index.docs) if (matches(doc, parts)) pages.add((doc.location || '').split('#')[0]);
+  for (const doc of index.docs) {
+    const content = page(doc.title) + ' ' + page(doc.text);
+    if (variants.some(variant => variant.toLowerCase().split(/\s+/).every(part => content.includes(part)))) {
+      pages.add((doc.location || '').split('#')[0]);
+    }
+  }
   return pages;
 }
 
@@ -97,12 +109,21 @@ try {
       });
       const links = [...list.querySelectorAll('.md-search-result__link')];
       return {pages: [...new Set(links.map(a => new URL(a.href).pathname.replace(/^\//, '')))],
-        count: links.length, meta: meta.textContent};
+        count: links.length, meta: meta.textContent,
+        top: links.slice(0, 3).map(a => new URL(a.href).pathname.replace(/^\//, '') + new URL(a.href).hash),
+        firstTitle: links[0]?.querySelector('h2,h3')?.textContent || '',
+        snippets: links.map(a => a.querySelector('p')?.textContent || '')};
     }, term);
     const expected = truthPages(index, term);
     const missing = [...expected].filter(p => !found.pages.includes(p));
     const extra = found.pages.filter(p => !expected.has(p));
-    rows.push({term, expected: expected.size, shown: found.pages.length, links: found.count, missing, extra});
+    const spec = expectations[term];
+    for (const required of spec?.must || []) if (!found.pages.includes(required)) failures.push(`${term}: required page missing: ${required}`);
+    for (const [i, location] of (spec?.top || []).entries()) if (found.top[i] !== location) failures.push(`${term}: rank ${i + 1} expected ${location}, got ${found.top[i]}`);
+    if (spec?.first && !spec.first.test(found.firstTitle)) failures.push(`${term}: unexpected first title ${found.firstTitle}`);
+    if (found.snippets.some(text => text.length > 222 || /\\[a-zA-Z(\[]|\$[^$]+\$/.test(text))) failures.push(`${term}: unbounded excerpt or raw LaTeX`);
+    if (found.count && found.meta !== `${found.count} 个符合条件的结果`) failures.push(`${term}: count differs from rendered links`);
+    rows.push({term, expected: expected.size, shown: found.pages.length, links: found.count, top: found.top, missing, extra});
     if (missing.length) failures.push(`${term}: ${missing.length} page(s) missing — ${missing.slice(0, 3).join(', ')}`);
     if (extra.length) failures.push(`${term}: ${extra.length} page(s) without the term — ${extra.slice(0, 3).join(', ')}`);
     if (!expected.size && found.count) failures.push(`${term}: results for a term the index does not contain`);

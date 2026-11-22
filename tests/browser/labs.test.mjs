@@ -55,7 +55,49 @@ try{
  await open('address');await fill('prediction',7620);await run();assert.match(await result().innerText(),/预测正确/);await fill('logical',3072);await run();assert.match(await result().innerText(),/缺页；本次不生成物理地址/);await fill('logical',4096);await run();assert.match(await result().innerText(),/越界；本次不生成物理地址/);ok('Address resident, missing and out of bounds');
  await open('cache');await fill('prediction',4);await run();assert.match(await result().innerText(),/预测正确/);assert.match(await result().innerText(),/命中 2 次/);ok('Direct mapped cache hit and conflict');
  await open('complement');await run();assert.match(await result().innerText(),/解释为 -116/);await page.locator('[name=operation]').selectOption('sub');await fill('a',-128);await fill('b',-128);await run();assert.match(await result().innerText(),/未发生有符号溢出/);await fill('b',1);await run();assert.match(await result().innerText(),/发生有符号溢出/);await page.locator('[name=width]').selectOption('4');await run();assert.equal(await page.locator('[name=a]').getAttribute('aria-invalid'),'true');ok('Complement overflow, subtraction and width validation');
- await open('quiz');assert.equal(await page.locator('[data-next]').isDisabled(),true);await page.getByRole('button',{name:'提交答案'}).click();assert.match(await page.locator('[data-quiz-feedback]').innerText(),/请先选择/);
+ const complementBounds=async(width,min,max)=>{
+   assert.equal(await page.locator('[name=width]').inputValue(),String(width));
+   for(const name of ['a','b']){
+    const field=page.locator('[name='+name+']');
+    assert.equal(await field.getAttribute('min'),String(min),name+' minimum at '+width+' bits');
+    assert.equal(await field.getAttribute('max'),String(max),name+' maximum at '+width+' bits');
+    assert.match(await page.locator('#study-complement-'+name+'-help').innerText(),new RegExp(min+' 到 '+max));
+   }
+  };
+  await page.evaluate(()=>sessionStorage.removeItem('studynote:lab:'+location.pathname));
+  await page.reload({waitUntil:'networkidle'});
+  await complementBounds(8,-128,127);
+  await page.locator('[name=width]').selectOption('4');
+  assert.equal(await page.locator('[name=a]').inputValue(),'100');assert.equal(await page.locator('[name=b]').inputValue(),'40');
+  assert.equal(await page.locator('[name=a]').getAttribute('aria-invalid'),'true');assert.equal(await page.locator('[name=b]').getAttribute('aria-invalid'),'true');
+  for(const [width,min,max] of [[4,-8,7],[8,-128,127],[16,-32768,32767]]){
+   await page.locator('[name=width]').selectOption(String(width));await complementBounds(width,min,max);
+   for(const name of ['a','b']){
+    const other=name==='a'?'b':'a';await fill(other,0);
+    for(const value of [min,max]){await fill(name,value);await run();assert.match(await result().innerText(),/低 \d+ 位解释为/);assert.equal(await page.locator('[name='+name+']').getAttribute('aria-invalid'),null);}
+    for(const [value,word,bound] of [[min-1,'小',min],[max+1,'大',max]]){
+     await fill(name,value);await run();assert.match(await result().innerText(),/检查未通过/);
+     assert.equal(await page.locator('[name='+name+']').inputValue(),String(value));
+     assert.equal(await page.locator('[name='+name+']').getAttribute('aria-invalid'),'true');
+     assert.match(await page.locator('#study-complement-'+name+'-error').innerText(),new RegExp('不能'+word+'于 '+bound));
+     assert.equal(await page.locator('[name='+name+']').evaluate(el=>el===document.activeElement),true);
+    }
+    await fill(name,0);
+   }
+  }
+  ok('Complement 4/8/16-bit native constraints accept both endpoints and reject adjacent values for A and B without coercion');
+  await fill('a',32767);await fill('b',-32768);await run();await page.reload({waitUntil:'networkidle'});
+  await complementBounds(16,-32768,32767);assert.equal(await page.locator('[name=a]').inputValue(),'32767');assert.match(await result().innerText(),/低 16 位解释为/);
+  await page.locator('[name=width]').selectOption('4');await page.reload({waitUntil:'networkidle'});
+  await complementBounds(4,-8,7);assert.equal(await page.locator('[name=a]').inputValue(),'32767');assert.equal(await page.locator('[name=b]').inputValue(),'-32768');
+  for(const name of ['a','b']){assert.equal(await page.locator('[name='+name+']').getAttribute('aria-invalid'),'true');assert.match(await page.locator('#study-complement-'+name+'-error').innerText(),/不能[大小]于/);}
+  assert.doesNotMatch(await result().innerText(),/低 16 位解释为/);
+  await page.getByRole('button',{name:'恢复示例'}).click();await complementBounds(8,-128,127);
+  assert.equal(await page.locator('[name=a]').inputValue(),'100');assert.equal(await page.locator('[name=b]').inputValue(),'40');
+  for(const name of ['a','b']){assert.equal(await page.locator('[name='+name+']').getAttribute('aria-invalid'),null);assert.equal(await page.locator('#study-complement-'+name+'-error').innerText(),'');}
+  await run();assert.match(await result().innerText(),/解释为 -116/);await page.reload({waitUntil:'networkidle'});await complementBounds(8,-128,127);assert.match(await result().innerText(),/解释为 -116/);
+  ok('Complement session restore and reset synchronize bounds, preserve invalid values, explain errors and restore valid results');
+  await open('quiz');assert.equal(await page.locator('[data-next]').isDisabled(),true);await page.getByRole('button',{name:'提交答案'}).click();assert.match(await page.locator('[data-quiz-feedback]').innerText(),/请先选择/);
  for(let i=0;i<questions.length;i++){const q=questions[i],choice=i===0||i===2?(q.answer+1)%q.options.length:q.answer;await page.locator('input[value="'+choice+'"]').check();await page.getByRole('button',{name:'提交答案'}).click();assert((await page.locator('[data-quiz-feedback]').innerText()).includes(q.explanation));const href=await page.getByRole('link',{name:'回看本章笔记'}).getAttribute('href');assert.equal((await page.request.get(new URL(href,page.url()).href)).status(),200);await page.locator('[data-next]').click();}
  assert((await page.locator('[data-quiz-body]').innerText()).includes('答对 '+(questions.length-2)+' / '+questions.length+' 题'));await page.getByRole('button',{name:'重练本轮错题'}).click();for(const q of [questions[0],questions[2]]){await page.locator('input[value="'+q.answer+'"]').check();await page.getByRole('button',{name:'提交答案'}).click();await page.locator('[data-next]').click();}assert.match(await page.locator('[data-quiz-body]').innerText(),/答对 2 [/] 2 题/);assert.equal(await page.getByRole('button',{name:'重练本轮错题'}).isDisabled(),true);ok('All registered answers, chapter links, score and two-question retry');
  for(const course of JSON.parse(fs.readFileSync('config/courses.json','utf8'))){

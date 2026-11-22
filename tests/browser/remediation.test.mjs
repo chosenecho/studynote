@@ -21,7 +21,120 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const base='http://127.0.0.1:'+server.address().port, browser=await chromium.launch({headless:true});
 const report={checks:[],errors:[]}, ok=name=>report.checks.push(name);
 let page;
+
+// Exercise actual links/history; never scroll the target from the test to make it pass.
+async function anchorMatrix(browser) {
+  report.anchors=[];
+  for (const size of [{width:390,height:844},{width:1280,height:720},{width:640,height:360,scale:2},{width:320,height:700}]) {
+    const context=await browser.newContext({viewport:{width:size.width,height:size.height},deviceScaleFactor:size.scale||1});
+    const p=await context.newPage();
+    p.on('pageerror',e=>report.errors.push(String(e)));
+    async function measure(route) {
+      const read=()=>p.evaluate(()=>{
+        const id=decodeURIComponent(location.hash.slice(1));
+        const targets=[...document.querySelectorAll('[id]')].filter(el=>el.id===id);
+        const target=targets[0], readable=target?.matches('.exercise-item')?target.querySelector('p'):target;
+        return {url:location.href,id,count:targets.length,top:readable?.getBoundingClientRect().top,
+          bottom:readable?.getBoundingClientRect().bottom,header:document.querySelector('.md-header').getBoundingClientRect().bottom};
+      });
+      const initial=await read();
+      await p.evaluate(async()=>{
+        await document.fonts.ready;
+        // Load images above the fragment too, including lazy figures skipped by the initial jump.
+        const target=document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        await Promise.all([...document.images].filter(img=>target&&(img.compareDocumentPosition(target)&Node.DOCUMENT_POSITION_FOLLOWING)).map(async img=>{
+          img.loading='eager';
+          try { await img.decode(); } catch {}
+        }));
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      });
+      await p.waitForTimeout(250);
+      const settled=await read();
+      report.anchors.push({route,size,initial,settled});
+      for (const [phase,landing] of [['initial',initial],['settled',settled]]) {
+        assert.equal(landing.count,1,route+' unique fragment '+JSON.stringify(landing));
+        assert(landing.top>=landing.header-1&&landing.top<size.height-24,
+          route+' '+phase+' readable below header '+JSON.stringify({size,landing}));
+      }
+    }
+    for (const slug of ['operating-systems','computer-organization','computer-networks','multimedia-technology']) {
+      const chapter=`/courses/${slug}/chapter-02/`;
+      await p.goto(base+chapter+'#s1',{waitUntil:'load'});
+      await measure(slug+':direct-section');
+      await p.reload({waitUntil:'load'});
+      await measure(slug+':reload');
+      // Course overview now routes chapter cards through its learning overview.
+      await p.goto(base+`/courses/${slug}/`,{waitUntil:'load'});
+      await p.locator('article a[href="learn/"]').first().click();
+      await p.locator('article a[href="../chapter-02/#exercise-1"]').click();
+      await p.waitForLoadState('load');
+      await measure(slug+':course-exercise-card');
+      await p.goBack({waitUntil:'load'});
+      assert.equal(new URL(p.url()).pathname,`/courses/${slug}/learn/`);
+      await p.goForward({waitUntil:'load'});
+      await measure(slug+':history-forward');
+      // Existing cross-page chapter links and same-document exercise links.
+      await p.goto(base+`/courses/${slug}/learn/`,{waitUntil:'load'});
+      await p.locator('article a[href="../chapter-02/#s1"]').click();
+      await p.waitForLoadState('load');
+      await measure(slug+':cross-page-section');
+      // Native history restores the scroll position at the instant of clicking,
+      // not necessarily the old hash: clicking may itself scroll the table into view.
+      await p.evaluate(()=>document.addEventListener('click',()=>{
+        window.__fragmentClickScrollY=scrollY;
+      },{once:true,capture:true}));
+      await p.locator('article a[href="#exercise-1"]').first().click();
+      await measure(slug+':same-page-exercise');
+      const priorScroll=await p.evaluate(()=>window.__fragmentClickScrollY);
+      await p.goBack();
+      await p.waitForTimeout(250);
+      assert.equal(new URL(p.url()).hash,'#s1');
+      const restoredScroll=await p.evaluate(()=>scrollY);
+      const previousTargetTop=await p.locator('#s1').evaluate(el=>el.getBoundingClientRect().top);
+      report.anchors.push({route:slug+':hash-history-back-restoration',size,priorScroll,restoredScroll,previousTargetTop});
+      assert(Math.abs(restoredScroll-priorScroll)<2||(previousTargetTop>=48&&previousTargetTop<size.height-24),
+        'Back restores pre-click viewport or resolves the previous fragment '+JSON.stringify({priorScroll,restoredScroll,previousTargetTop}));
+      await p.goForward();
+      await measure(slug+':hash-history-forward');
+    }
+    let delayedFigures=0;
+    await p.route('**/figures/process-states.svg',async route=>{
+      delayedFigures++;
+      await new Promise(resolve=>setTimeout(resolve,350));
+      await route.continue();
+    });
+    await p.goto(base+'/courses/operating-systems/chapter-02/#s10',{waitUntil:'load'});
+    await measure('delayed-figure-before-section');
+    assert(delayedFigures>0,'Delayed figure route really intercepted an image');
+    await p.unroute('**/figures/process-states.svg');
+    if(size.width===1280) {
+      const toc=p.locator('.md-sidebar--secondary');
+      const last=toc.locator('a.md-nav__link[href^="#"]').last();
+      await last.scrollIntoViewIfNeeded();
+      const box=await last.boundingBox();
+      assert(box&&box.y>=48&&box.y+box.height<=size.height,'Last TOC entry is scroll-reachable');
+      await last.click();
+      await measure('desktop-last-toc-entry');
+      assert.equal(await p.locator('label.md-header__button[for="__drawer"]').isVisible(),false,'Desktop drawer control is hidden after navigation redesign');
+    }
+    await p.goto(base+'/?q='+encodeURIComponent('补码'),{waitUntil:'load'});
+    const result=p.locator('.md-search-result__link[href*="computer-organization/chapter-"][href*="#"]').first();
+    await result.waitFor({state:'visible'});
+    const destination=await result.getAttribute('href');
+    await result.click();
+    await p.waitForLoadState('load');
+    await measure('search-result-click');
+    const target=new URL(destination,base);
+    target.search='?q='+encodeURIComponent('补码');
+    await p.goto(target.href,{waitUntil:'load'});
+    await measure('query-result-direct');
+    await context.close();
+  }
+  ok('Real fragment matrix: direct/reload, course exercise cards, section links, history, search click/query direct across four viewport modes');
+}
 try{
+  await anchorMatrix(browser);
+  if (!process.env.NAV_ANCHORS_ONLY) {
   const context=await browser.newContext({viewport:{width:1280,height:900}});
   page=await context.newPage();
   const api=[];
@@ -62,6 +175,41 @@ try{
   assert.match(await page.locator('.headerlink').first().getAttribute('aria-label'),/链接到/);
   await page.locator('[data-reading-size]').selectOption('16');
   ok('Table and disclosure font scales with reading size; navigation resolves unique question anchors');
+  for (const [slug,id] of [['operating-systems','os'],['computer-organization','co'],['computer-networks','cn'],['multimedia-technology','mm']]) {
+    await page.goto(base+`/courses/${slug}/`,{waitUntil:'load'});
+    const steps=page.locator('.course-steps a');
+    assert.equal(await steps.count(),3,'Three native course step links');
+    assert.deepEqual(await steps.evaluateAll(links=>links.map(a=>a.getAttribute('href'))),['exam/','learn/',`../../labs/quiz/?course=${id}`]);
+    await steps.nth(0).click();
+    assert.equal(new URL(page.url()).pathname,`/courses/${slug}/exam/`);
+    await page.goBack({waitUntil:'load'});
+    await page.locator('.course-steps a').nth(1).click();
+    assert.equal(new URL(page.url()).pathname,`/courses/${slug}/learn/`);
+    await page.goBack({waitUntil:'load'});
+    await page.locator('.course-steps a').nth(2).click();
+    await page.waitForFunction(id=>document.querySelector('#quiz-course')?.value===id,id);
+    assert.equal(new URL(page.url()).searchParams.get('course'),id);
+  }
+  for(const chapter of ['01','02','03','04','05','06','07','09']) {
+    await page.goto(base+`/courses/multimedia-technology/chapter-${chapter}/`,{waitUntil:'load'});
+    const captions=page.locator('article figure figcaption');
+    assert.equal(await captions.count(),1,'One semantic figure caption in chapter '+chapter);
+    assert.match(await captions.textContent(),new RegExp(`图 ${Number(chapter)}-1`));
+    assert.equal(await captions.evaluate(el=>getComputedStyle(el).display!=='none'),true);
+    assert(await captions.evaluate(el=>el.closest('figure').querySelector('img')!==null));
+  }
+  await page.goto(base+'/courses/operating-systems/chapter-02/',{waitUntil:'load'});
+  const producer=page.locator('article pre code').filter({hasText:'producer:'});
+  assert.equal(await producer.count(),1);
+  assert.match(await producer.textContent(),/consumer:/);
+  assert.match(await producer.textContent(),/P\(empty\)/);
+  ok('Eight semantic multimedia captions, OS producer/consumer code, four-course native review links and query-preselected quizzes');
+  await page.goto(base+'/reference/glossary/',{waitUntil:'load'});
+  for (const term of ['SPF','MIPS','QoS','SA']) {
+    assert(await page.locator('article table td').filter({hasText:new RegExp(`(^|[^A-Za-z])${term}([^A-Za-z]|$)`)}).count()>0,term+' remains inside a glossary table cell');
+  }
+  ok('SPF/MIPS/QoS/SA glossary terms remain in rendered table cells');
+
   await page.goto(base+'/courses/computer-networks/chapter-09/',{waitUntil:'networkidle'});
   const rows=page.locator('article table').first().locator('tbody tr');
   for (const [index,numbers] of [[0,[1,4,9]],[1,[2,3,4,5]]]) {
@@ -74,8 +222,17 @@ try{
     await page.goto(base+`/courses/${slug}/exam/${last}/`,{waitUntil:'networkidle'});
     assert.equal(await page.locator('head link[rel="next"]').count(),0,'Course terminal head stops next: '+slug);
     assert.equal(await page.locator('.md-footer__link--next').count(),0,'Course terminal footer stops next: '+slug);
+    assert.match(await page.locator('article a[href]').filter({hasText:'本章讲解与练习'}).getAttribute('href'),/learn/);
+    assert(await page.locator('article a[href*="#exercise-1"]').count()>0,'Terminal retains chapter self-test exit');
+    await page.goto(base+`/courses/${slug}/`,{waitUntil:'networkidle'});
+    assert.equal(await page.locator('head link[rel="prev"]').count(),0,'Course overview head stops previous: '+slug);
+    assert.equal(await page.locator('.md-footer__link--prev').count(),0,'Course overview footer stops previous: '+slug);
     await page.goto(base+`/courses/${slug}/chapter-01/`,{waitUntil:'networkidle'});
     assert.match(await page.locator('.md-footer__link--next').getAttribute('href'),/chapter-02/);
+    await page.locator('.md-footer__link--next').click();
+    assert.match(new URL(page.url()).pathname,/chapter-02\/$/);
+    await page.locator('.md-footer__link--prev').click();
+    assert.match(new URL(page.url()).pathname,/chapter-01\/$/);
   }
   ok('Multi-section navigation links every question, while all four course boundaries stop head/footer next without breaking within-course next');
   for (const size of [{width:390,height:844},{width:1280,height:720}]) {
@@ -193,11 +350,12 @@ try{
   }
   await nojs.close();
   ok('No-JS pre-rendered formulas, deferred theme bundle and five valid course-aware PNG share cards');
+  }
   assert.deepEqual(report.errors,[]);
   report.passed=true;
 }catch(error){report.passed=false;report.failure=error.stack;if(page)await page.screenshot({path:path.join(out,'failure.png'),fullPage:true});throw error;}
 finally{
   fs.writeFileSync(path.join(out,'checks.json'),JSON.stringify(report,null,2));
-  console.log(JSON.stringify(report));
+  console.log(JSON.stringify({...report,anchors:report.anchors?.length}));
   await browser.close(); await new Promise(resolve=>server.close(resolve));
 }

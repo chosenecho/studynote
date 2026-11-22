@@ -8,10 +8,18 @@ import {questions} from '../../docs/assets/javascripts/labs/quiz-bank.mjs';
 const root = path.resolve('dist'), out = path.resolve('artifacts/browser/issues');
 fs.mkdirSync(out, {recursive: true});
 const types = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'application/javascript', '.mjs': 'application/javascript', '.svg': 'image/svg+xml', '.json': 'application/json'};
+let cacheFixture = null;
 const server = http.createServer((req, res) => {
   try {
     let name = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     if (name.endsWith('/')) name += 'index.html';
+    if (cacheFixture && name === '/search/search_index.json') {
+      cacheFixture.requests.push(req.headers['if-none-match'] || null);
+      const headers = {'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', ETag: cacheFixture.etag};
+      if (req.headers['if-none-match'] === cacheFixture.etag) res.writeHead(304, headers).end();
+      else res.writeHead(200, headers).end(cacheFixture.body);
+      return;
+    }
     const file = path.resolve(root, '.' + name);
     if (!file.startsWith(root + path.sep)) {res.writeHead(403).end(); return;}
     res.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream'});
@@ -70,10 +78,22 @@ try {
   assert(inodePages.includes('/courses/operating-systems/chapter-05/'), 'inode reaches the i-node explanation');
   assert.deepEqual(await searchFor('索引节点'), inodePages, 'Established i-node terminology shares the same target pages');
   ok('PV whitespace variants and inode aliases reach the relevant operating-system explanations');
+  const tlbPages = await searchFor('TLB');
+  assert.deepEqual(await searchFor('快表'), tlbPages, 'TLB and 快表 return their full equivalent page set');
+  assert(tlbPages.includes('/labs/address/'), 'Both TLB spellings reach the address exercise');
+  await searchFor('死锁避免');
+  const avoidance = await page.locator('.md-search-result__link').evaluateAll(links => links.slice(0, 2).map(link => new URL(link.href).hash));
+  assert.deepEqual(avoidance, ['#s9', '#s10'], 'Safety and banker method precede detection and comparison sections');
+  const diskIndex = JSON.parse(fs.readFileSync(path.join(root, 'search/search_index.json')));
+  const diskTruth = [...new Set(diskIndex.docs.filter(doc => (doc.title + ' ' + doc.text).includes('磁盘调度')).map(doc => '/' + doc.location.split('#')[0]))].sort();
+  assert.deepEqual(await searchFor('磁盘调度'), diskTruth, 'Separate 磁盘 and 调度 words do not admit unrelated pages; new literal glossary entries remain searchable');
+  ok('Complete phrases reject disk-scheduling false positives; avoidance ranking and TLB equivalents reach established targets');
   for (const term of ['死锁', '补码', '量化']) {
     await searchFor(term);
     const sizes = await page.locator('.md-search-result__article p').evaluateAll(nodes => nodes.map(node => node.textContent.length));
     assert(sizes.length && sizes.every(size => size <= 222), `${term}: every worker/fallback snippet is bounded`);
+    assert.equal(await page.locator('.md-search-result__article p').evaluateAll(nodes => nodes.some(node => /\\[a-zA-Z(\[]/.test(node.textContent))), false, `${term}: summaries do not expose raw TeX`);
+    if (term === '量化') assert.match(await page.locator('.md-search-result__list').innerText(), /f_s≥ 2f_h|f_s≥2f_h|M=2\^\(N\)/, 'Simple math keeps meaningful quantities and Unicode operators');
     const links = page.locator('.md-search-result__link');
     assert.equal(await page.locator('.md-search-result__meta').innerText(), `${await links.count()} 个符合条件的结果`);
     assert(await page.locator('.search-course-label').count() > 0, 'Course results identify their course');
@@ -274,19 +294,52 @@ try {
   }
   ok('Retries refresh failed nested exercise models and question-bank dependencies');
 
-  let slow = true;
   await page.route('**/search/search_index.json', async route => {
-    if (slow) await new Promise(resolve => setTimeout(resolve, 5000));
+    await new Promise(resolve => setTimeout(resolve, 4500));
     await route.continue().catch(() => {});
   });
   await page.goto(base + '/courses/operating-systems/chapter-04/', {waitUntil: 'networkidle'});
   await page.locator('.md-search__input').fill('抖动');
-  await page.waitForFunction(() => document.querySelector('.md-search-result__meta').textContent.includes('加载超时'));
-  slow = false;
+  await page.waitForSelector('.md-search-result__link', {timeout: 12000});
+  assert.doesNotMatch(await page.locator('.md-search-result__meta').innerText(), /加载超时|加载失败/);
+  await page.unroute('**/search/search_index.json');
+  ok('An index delayed beyond 4s still initializes without a premature reliability timeout');
+
+  let stalledRoute;
+  await page.route('**/search/search_index.json', route => { stalledRoute = route; });
+  await page.goto(base + '/courses/operating-systems/chapter-04/', {waitUntil: 'networkidle'});
+  await page.locator('.md-search__input').fill('抖动');
+  await page.waitForFunction(() => document.querySelector('.md-search-result__meta').textContent.includes('加载超时'), null, {timeout: 20000});
+  assert.equal(await page.locator('[data-study-search]').getAttribute('aria-busy'), null);
+  await page.unroute('**/search/search_index.json');
+  await stalledRoute.abort().catch(() => {});
   await page.getByRole('button', {name: '重新加载搜索', exact: true}).click();
   await page.waitForSelector('.md-search-result__link');
-  await page.unroute('**/search/search_index.json');
-  ok('A stalled index reaches a bounded timeout and can recover by retry');
+  ok('A permanently stalled index reaches a bounded timeout and can recover by retry');
+
+  // Real HTTP cache test: Playwright routing disables browser caching, so this
+  // uses a separate un-routed context and the server's ETag fixture instead.
+  const cacheContext = await browser.newContext();
+  const cachedPage = await cacheContext.newPage();
+  try {
+    const corpus = JSON.parse(fs.readFileSync(path.join(root, 'search/search_index.json')));
+    const versioned = term => JSON.stringify({...corpus, docs: [...corpus.docs, {location: 'reference/#cache-probe', title: term, text: term}]});
+    cacheFixture = {etag: '"search-v1"', body: versioned('旧版索引证据'), requests: []};
+    await cachedPage.goto(base + '/?q=' + encodeURIComponent('旧版索引证据'));
+    await cachedPage.waitForSelector('.md-search-result__link');
+    const warmRequests = cacheFixture.requests.length;
+    cacheFixture.etag = '"search-v2"';
+    cacheFixture.body = versioned('新版索引证据');
+    await cachedPage.goto(base + '/?q=' + encodeURIComponent('新版索引证据'));
+    await cachedPage.waitForSelector('.md-search-result__link');
+    assert.match(await cachedPage.locator('.md-search-result__list').innerText(), /新版索引证据/);
+    assert(cacheFixture.requests.length > warmRequests, 'A fresh cached mutable index must be revalidated on the new page');
+    assert(cacheFixture.requests.slice(warmRequests).includes('"search-v1"'), 'The warm browser sends the prior ETag to validate the cached index');
+    ok('A warm fresh browser cache revalidates the mutable index URL and receives the changed ETag corpus');
+  } finally {
+    cacheFixture = null;
+    await cacheContext.close();
+  }
 
   let blockLanguage = true;
   injectingLanguageFailure = true;

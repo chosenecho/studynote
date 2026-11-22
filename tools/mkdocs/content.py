@@ -102,13 +102,17 @@ def on_config(config):
 
 
 def on_nav(nav, config, files):
-    """End forward reading at course boundaries in both footer and rel=next."""
+    """Keep each course's footer and head prev/next chain inside that course."""
     prefixes = tuple(f'courses/{course["slug"]}/' for course in COURSES)
     for page in nav.pages:
         prefix = next((prefix for prefix in prefixes if page.file.src_uri.startswith(prefix)), None)
-        if prefix and page.next_page and not page.next_page.file.src_uri.startswith(prefix):
-            # Material renders both links from this shared Page property.
-            page.next_page = None
+        if not prefix:
+            continue
+        # Material renders footer and head links from these shared Page properties.
+        for direction in ('previous_page', 'next_page'):
+            neighbor = getattr(page, direction, None)
+            if neighbor and not neighbor.file.src_uri.startswith(prefix):
+                setattr(page, direction, None)
     return nav
 
 

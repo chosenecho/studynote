@@ -312,6 +312,8 @@ try {
   fs.writeFileSync(output, JSON.stringify(report, null, 2) + '\n');
   console.log(JSON.stringify({output, samples: report.samples.length, index: report.index,
     summary: report.summary, verdict: report.verdict}, null, 2));
+  // Keep the JSON evidence on failure, while making npm/CI honor the same budget verdict.
+  if (!report.verdict.pass) process.exitCode = 1;
 } finally {
   await browser.close();
   if (!remote) await new Promise(resolve => server.close(resolve));

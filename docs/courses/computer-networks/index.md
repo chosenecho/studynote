@@ -14,17 +14,17 @@
 
 <ol class="course-steps" markdown>
 
-<li><strong>背</strong>：进章节先看应试导航，分层、协议字段与端口号那张表要能默写，再做默写自测。</li>
-<li><strong>读</strong>：读概念讲解，每节首行的“必背”一句钩回考点；协议题按“首部、状态、交互方向”三件事复述。</li>
-<li><strong>练</strong>：做章节练习，应用题先写模型和单位；子网题区分地址总数与主机数。</li>
+<li><strong><a href="exam/">背：应试导航</a></strong>：进章节先看应试导航，分层、协议字段与端口号那张表要能默写，再做默写自测。</li>
+<li><strong><a href="learn/">读：学习导航</a></strong>：读概念讲解，每节首行的“必背”一句钩回考点；协议题按“首部、状态、交互方向”三件事复述。</li>
+<li><strong><a href="../../labs/quiz/?course=cn">练：本课程分章自测</a></strong>：可从学习导航进入章节练习；分章自测用于基础检查。应用题先写模型和单位；子网题区分地址总数与主机数。</li>
 
 </ol>
 
-应用题先写模型和单位；子网题区分地址总数与主机数；协议题区分首部、状态与交互方向。随堂自测另提供每章两道基础判断。
+容量单位：1 B=8 bit，1 KiB=1024 B，1 KB=1000 B；速率中 k、M、G 按十进制换算，题设另有说明时以题设为准。应用题先写模型和单位；子网题区分地址总数与主机数；协议题区分首部、状态与交互方向。随堂自测另提供每章两道基础判断。
 
 <div class="course-links" markdown>
 
-[术语表](../../reference/glossary.md) · [易错点](../../reference/pitfalls.md) · [交互练习](../../labs/index.md) · [分章自测](../../labs/quiz.md)
+[术语表](../../reference/glossary.md) · [易错点](../../reference/pitfalls.md) · [本课程分章自测](../../labs/quiz.md?course=cn)
 
 </div>
 

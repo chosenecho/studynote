@@ -27,6 +27,8 @@ if (root) {
     const key = value.trim().toLowerCase().replace(/\s+/g, ' ');
     if (/^p\s*v\s*操作$/.test(key)) return '信号量';
     if (/^(inode|i\s*[结节]点|索引[结节]点)$/.test(key)) return 'i 结点';
+    if (/^(tlb|快表)$/.test(key)) return 'TLB';
+    if (key === '死锁避免') return '避免死锁';
     return value.trim();
   }
   const courseNames = {'operating-systems': '操作系统', 'computer-organization': '计算机组成原理', 'computer-networks': '计算机网络', 'multimedia-technology': '多媒体技术'};
@@ -128,26 +130,41 @@ if (root) {
     }
     return copy(parsed.body);
   }
+  function queryVariants() {
+    const query = searchQuery(lastQuery).toLowerCase();
+    // Explicit corpus-backed equivalents, not loose character overlap. Avoidance
+    // is taught as 避免死锁 in 安全性 and as the 银行家算法 worked method.
+    const variants = query === 'tlb' ? ['tlb', '快表']
+      : query === '避免死锁' ? ['避免死锁', '银行家算法'] : [query];
+    return variants.map(value => value.match(/[\p{L}\p{N}]+/gu) || []);
+  }
   function queryParts() {
-    return searchQuery(lastQuery).toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+    return [...new Set(queryVariants().flat())];
   }
   // The worker returns markup with <mark> highlights, so match against the plain
   // copy of the same entry instead of the rendered one.
   function plainDoc(doc) {
     return byLocation.get(doc.location) || {title: String(doc.title).replace(/<[^>]*>/g, ''), text: String(doc.text).replace(/<[^>]*>/g, '')};
   }
-  // A part counts as present when the entry text contains it, or — for a Han run of
-  // three or more characters, which the worker tokenizer cannot split — when most of
-  // its adjacent pairs appear. Same rule the fallback scan scores with.
-  function textMatch(doc, parts) {
+  // Membership requires a complete phrase (or every whitespace-separated term).
+  // Two unrelated words such as 磁盘 and 调度 in a long entry are not 磁盘调度.
+  function matchScore(doc) {
     const source = plainDoc(doc);
+    const title = source.title.toLowerCase();
     const content = (source.title + ' ' + source.text).toLowerCase();
-    return parts.every(part => {
-      if (content.includes(part)) return true;
-      if (!/^[\p{Script=Han}]{3,}$/u.test(part)) return false;
-      const grams = [...new Set(Array.from(part).slice(1).map((char, i) => part[i] + char))];
-      return grams.filter(gram => content.includes(gram)).length >= Math.ceil(grams.length * .6);
-    });
+    const variants = queryVariants();
+    return Math.max(0, ...variants.map((parts, i) => {
+      if (!parts.length || !parts.every(part => content.includes(part))) return 0;
+      // Prefer the user's primary phrase, then exact title matches. Worker order
+      // breaks ties; no locations or chapter numbers participate in ranking.
+      // Within the same phrase/title tier, a focused explanation outranks a long
+      // revision checklist that mentions the same term among many other topics.
+      // The bounded bonus cannot outrank a stronger phrase or title tier.
+      const titleHit = parts.every(part => title.includes(part));
+      const titleCoverage = parts.join('').length / Math.max(1, title.length);
+      return (variants.length - i) * 100 + (titleHit ? 50 + 30 * titleCoverage : 0)
+        + 2 / (1 + source.text.length / 200);
+    }));
   }
   // Rescue terms absent from the worker index using the same downloaded data.
   function fallbackResults() {
@@ -155,17 +172,8 @@ if (root) {
     if (!parts.length) return [];
     const matches = [];
     for (const doc of documents) {
-      const content = (doc.title + ' ' + doc.text).toLowerCase();
-      let score = parts.filter(part => doc.title.toLowerCase().includes(part)).length * 20;
-      const found = parts.every(part => {
-        if (content.includes(part)) { score += 100 + part.length; return true; }
-        if (!/^[\p{Script=Han}]{3,}$/u.test(part)) return false;
-        const grams = [...new Set(Array.from(part).slice(1).map((char, i) => part[i] + char))];
-        const hits = grams.filter(gram => content.includes(gram)).length;
-        score += hits;
-        return hits >= Math.ceil(grams.length * .6);
-      });
-      if (found) matches.push({doc, score});
+      const score = matchScore(doc);
+      if (score) matches.push({doc, score});
     }
     matches.sort((a, b) => b.score - a.score);
     const groups = new Map();
@@ -181,11 +189,34 @@ if (root) {
     }
     return [...groups.values()];
   }
+  function readableMath(source) {
+    const symbols = {ge: '≥', geq: '≥', geqslant: '≥', le: '≤', leq: '≤', leqslant: '≤',
+      times: '×', div: '÷', cdot: '·', pm: '±', approx: '≈', equiv: '≡', sim: '∼',
+      alpha: 'α', beta: 'β', eta: 'η', tau: 'τ', Delta: 'Δ', rho: 'ρ', nu: 'ν', mu: 'μ',
+      log: 'log', sum: 'Σ', infty: '∞', quad: ' ', qquad: ' ', cdots: '…',
+      lceil: '⌈', rceil: '⌉', lfloor: '⌊', rfloor: '⌋', langle: '⟨', rangle: '⟩',
+      oplus: '⊕', ll: '≪', leftarrow: '←', bmod: ' mod '};
+    const text = source.replace(/\\(?:text|mathrm)\{([^{}]*)\}/g, '$1')
+      .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)')
+      .replace(/\\pmod\{([^{}]*)\}/g, '(mod $1)')
+      .replace(/\\([a-zA-Z]+)/g, (command, name) => symbols[name] ?? command)
+      .replace(/([_^])\{([^{}]*)\}/g, '$1($2)');
+    // Nested/unsupported notation stays in the full article; don't display partial
+    // TeX commands or pretend a truncated complex formula is a faithful rendering.
+    if (/[\\{}]/.test(text)) return '〔公式见正文〕';
+    return text.trim();
+  }
+  function summaryText(doc) {
+    const plain = plainDoc(doc).text;
+    return plain.replace(/\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]|\$\$([\s\S]*?)\$\$|\$([^$\n]+)\$/g,
+      (_, inline, display, dollars, single) => readableMath(inline ?? display ?? dollars ?? single))
+      .replace(/\s+/g, ' ').trim();
+  }
   // Build every excerpt from the same plain index entry: the worker may return
   // the full section while fallback results are already shortened. Keep the match
   // in view and bound visible text to 220 characters plus at most two ellipses.
   function excerpt(doc) {
-    const text = plainDoc(doc).text.replace(/\s+/g, ' ').trim();
+    const text = summaryText(doc);
     const parts = queryParts();
     const lower = text.toLowerCase();
     const positions = parts.map(part => lower.indexOf(part)).filter(index => index >= 0);
@@ -205,31 +236,24 @@ if (root) {
     if (start + body.length < text.length) fragment.append('…');
     return fragment;
   }
-  // Text decides membership, the worker decides order: keep the worker groups whose
-  // entries really contain the query, then append the pages it missed. The worker's
-  // tokenizer splits only on whitespace and punctuation, so a Chinese phrase reaches it
-  // as one long token and comes back both short of pages and padded with pages that do
-  // not contain it; scoring alone cannot repair either half.
+  // The complete index repairs worker omissions, including a relevant section on
+  // a page already returned by the worker. Keep its order for equal phrase scores.
   function merge(items) {
-    const parts = queryParts();
-    if (!parts.length) return items;
-    const groups = [];
+    if (!queryParts().length) return items;
+    const groups = new Map();
     const seen = new Set();
-    for (const group of items) {
-      const kept = group.filter(doc => textMatch(doc, parts));
-      if (!kept.length) continue;
-      groups.push(kept);
-      for (const doc of kept) seen.add(doc.location.split('#')[0]);
+    for (const group of [...items, ...fallbackResults()]) {
+      for (const doc of group) {
+        if (!matchScore(doc) || seen.has(doc.location)) continue;
+        const key = doc.location.split('#')[0];
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(doc);
+        seen.add(doc.location);
+      }
     }
-    for (const group of fallbackResults()) {
-      // The home page's key is the empty string, so test for a missing location rather
-      // than a falsy one.
-      const key = group[0]?.location.split('#')[0];
-      if (key === undefined || seen.has(key)) continue;
-      groups.push(group);
-      seen.add(key);
-    }
-    return groups;
+    const ranked = [...groups.values()];
+    for (const group of ranked) group.sort((a, b) => matchScore(b) - matchScore(a));
+    return ranked.sort((a, b) => matchScore(b[0]) - matchScore(a[0]));
   }
   function render(items) {
     items = merge(items);
@@ -291,9 +315,11 @@ if (root) {
     meta.textContent = '正在加载搜索引擎…';
     controller = new AbortController();
     const token = ++generation;
-    const timeout = window.setTimeout(() => { if (token === generation && !ready) fail('搜索加载超时，请重试或浏览首页。'); }, 4000);
+    // Loading includes network transfer and worker setup. Its reliability deadline
+    // is separate from the unchanged 4s query watchdog and measured open budget.
+    const timeout = window.setTimeout(() => { if (token === generation && !ready) fail('搜索加载超时，请重试或浏览首页。'); }, 15000);
     try {
-      const response = await fetch(new URL('search/search_index.json', base), {signal: controller.signal, cache: force ? 'reload' : 'default'});
+      const response = await fetch(new URL('search/search_index.json', base), {signal: controller.signal, cache: force ? 'reload' : 'no-cache'});
       if (!response.ok) throw Error('search index request failed');
       const data = await response.json();
       if (!Array.isArray(data.docs) || !data.config) throw Error('invalid search index');

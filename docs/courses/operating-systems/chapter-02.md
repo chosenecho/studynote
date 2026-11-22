@@ -114,6 +114,31 @@ RTC 存着日历时间，要查日期就从它那儿取；可编程定时器和�
 
 容量 3 的缓冲池，设 empty=3、full=0、mutex=1。生产者走 P(empty)、P(mutex)、写入、V(mutex)、V(full)；消费者走 P(full)、P(mutex)、取出、V(mutex)、V(empty)。要是先抓 mutex 再去等 full，生产者就进不了临界区补数据，整个循环卡住。
 
+把上述次序写成自设的容量 3 模型。P/V 为原子信号量操作；put/get 只访问一个共享缓冲池，不抛出异常。生产和消费在临界区外进行，资源等待在获取 mutex 前进行。
+
+```text
+empty = 3; full = 0; mutex = 1
+producer:
+  loop:
+    item = produce()
+    P(empty)
+    P(mutex)
+    put(item)
+    V(mutex)
+    V(full)
+consumer:
+  loop:
+    P(full)
+    P(mutex)
+    item = get()
+    V(mutex)
+    V(empty)
+    consume(item)
+```
+
+自检：初始时消费者在 P(full) 等待且没有持有 mutex；生产者放入一项后 full 增为 1，消费者才有机会取出。mutex 保护 put/get，empty/full 表达空位与已有项，三者职责不同。
+
+
 ## 11 生产消费与读写协调 {#s11}
 
 **必背：** 生产者—消费者三个信号量 mutex 为 1、empty 为 n、full 为 0，先 wait 资源信号量再 wait 互斥信号量；读者—写者由第一个读者取写锁、最后一个读者放写锁。

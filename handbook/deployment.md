@@ -64,9 +64,9 @@ systemctl status certbot.timer
 
 2026-11-17 13:11–13:14（+08）公网复验：搜索索引首请求 `MISS`，后两次 `HIT`，`Age` 为 4／6 秒，三次正文 SHA-256 一致。该次观测说明单边缘节点已缓存索引，不证明所有节点或未来发布后均如此；后续复验仍应同时记录 `Age`、缓存状态、正文散列与观测时间。原始证据见 `artifacts/eval/2026-11-17/online/`，摘要见 [全站评估结果](plans/2026-11-17-site-evaluation-results.md)。
 
-当前 [search_trim.py](../tools/mkdocs/search_trim.py) 在构建后去掉 HTML 标签并归一空白，保留完整正文，不再按 1600 字符截断。2026-11-17 整改后的本地产物为 1,191,083 B、Brotli 312,265 B（685 条），相对同批旧裁剪产物增加 16.08%，固定 28 词／507 个正文词—页面对无丢失，详见[整改记录](plans/2026-11-17-site-remediation-results.md)。体积随内容变化，本地产物不代表已经发布或复验线上缓存。ESA 规则未改；规则改动需 `npm run esa:configure -- --apply` 才生效。
+当前 [search_trim.py](../tools/mkdocs/search_trim.py) 在构建后去掉 HTML 标签并归一空白，保留完整正文，不再按 1600 字符截断。2026-11-22 整改后的本地产物为 690 条记录、JSON 1,206,155 B、gzip 421,044 B，固定 28 词／513 个正文词—页面对无丢失；客户端 `search.mjs` 对普通索引请求使用 `cache: 'no-cache'` 触发条件重验证（避免发布刷完边缘缓存后浏览器仍直接复用本地一小时新鲜期的旧索引），显式重试使用 `cache: 'reload'`，详见[首轮整改记录](plans/2026-11-17-site-remediation-results.md)与[剩余 Issue 整改结果](plans/2026-11-22-remaining-issues-results.md)。体积随内容变化，本地产物不代表已经发布或复验线上缓存。ESA 规则改动需 `npm run esa:configure -- --apply` 才生效。
 
-HTTPS、CSP、防嵌入、防 MIME 嗅探、HSTS、权限与来源策略由命名规则维护；压缩和原有 TLS 安全设置继续保留。已关闭 ESA 质量数据采集，避免向 HTML 注入外部 RUM 脚本。预览与同步：
+HTTPS、CSP、防嵌入、防 MIME 嗅探、HSTS、权限与来源策略由命名规则维护；其中 CSP 的 `script-src` 允许 `https://cloud.umami.is`、`connect-src` 允许 `https://gateway.umami.is` 以支持站点 Umami 访问统计。压缩和原有 TLS 安全设置继续保留。已关闭 ESA 质量数据采集，避免向 HTML 注入外部 RUM 脚本。预览与同步：
 
 ```sh
 npm run esa:configure

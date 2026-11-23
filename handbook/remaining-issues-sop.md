@@ -147,7 +147,7 @@ npm run check:search
 
 ```powershell
 $env:UV_DEFAULT_INDEX = 'https://pypi.org/simple'
-$env:EXAM_DB = 'C:\WorkSpace\textbook-library\题库\题库.sqlite3'
+$env:EXAM_DB = 'C:\WorkSpace\textbook-library\_归档与记录\题库总库与核验\题库.sqlite3'
 npm run check
 # 上一条 exit 0 后继续；任一失败先调查再继续。
 npm run test:browser

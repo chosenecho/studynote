@@ -64,12 +64,13 @@ npm run test:browser
 
 CI 执行同一套检查，其中包括 `npm run check:rights`，核验记录位于 [config/content-rights.json](config/content-rights.json)。普通构建和测试不会授予内容传播权限。
 
-- [开发约定](handbook/development.md)
-- [构建与部署](handbook/deployment.md)
+- [项目手册索引](handbook/README.md) · [项目 SOP](handbook/project-sop.md)
+- [产品定义（PDR）](handbook/plans/2026-11-18-pdr.md) · [开发计划（PDP）](handbook/plans/2026-11-18-pdp.md)
+- [开发约定](handbook/development.md) · [构建与部署](handbook/deployment.md) · [搜索与 AI 引用维护](handbook/seo.md)
 - [KaTeX 维护](handbook/vendor/katex.md)
 - [许可与版权](LICENSING.md)：代码采用 Apache-2.0，已核验的原创学习文字采用 CC BY 4.0；第三方资源与引文按来源分别处理。
 - [第三方资源说明](THIRD_PARTY_NOTICES.md)
-- [内容贡献规则](handbook/content-policy.md) · [整理记录](archive/README.md)
+- [内容贡献规则](handbook/content-policy.md) · [贡献指南](CONTRIBUTING.md) · [Agent 协作约定](AGENTS.md) · [整理记录](archive/README.md)
 
 ## 交流与共建
 

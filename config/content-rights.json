@@ -26,9 +26,9 @@
       "status": "cleared",
       "license": "Apache-2.0",
       "source_kind": "original-software-and-documentation",
-      "basis": "2026-11-16 核验本地运行说明：uv 按锁文件同步、代理改为可选显式注入，并提示非官方索引环境变量会导致 --locked 报锁过期；未新增第三方内容。 2026-11-20 新增原创交流与共建文案及联系入口。",
-      "reviewed_on": "2026-11-20",
-      "sha256": "6769d46c5a0b860434c88b6ee3fe271ca100c36f3df91f48553fefff0d6b5a27"
+      "basis": "2026-11-16 核验本地运行说明：uv 按锁文件同步、代理改为可选显式注入，并提示非官方索引环境变量会导致 --locked 报锁过期；未新增第三方内容。 2026-11-20 新增原创交流与共建文案及联系入口。 2026-11-23 补齐项目维护手册索引、项目 SOP、PDR/PDP、SEO 维护、贡献指南与 Agent 协作约定入口链接；未新增第三方内容。",
+      "reviewed_on": "2026-11-23",
+      "sha256": "99b25dcced55ef1cad3a4122ecda6a79f0c0353c090dd7ab95feaeb36285e9b4"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -1540,31 +1540,40 @@
       "sha256": "1e3f7fe72b1dd814d946309a1c564b3954119975489190b15c602eecf76be096"
     },
     {
+      "path": "handbook/README.md",
+      "status": "cleared",
+      "license": "Apache-2.0",
+      "source_kind": "original-software-and-documentation",
+      "basis": "2026-11-23 原创项目维护手册总览索引：汇总核心维护规范、专项 Issue 整改 SOP、PDR/PDP 及各阶段评估整改归档入口与编写约束；未引入第三方素材。",
+      "reviewed_on": "2026-11-23",
+      "sha256": "84d2083f95eca13cda1be83fb930b3af83c7d32e4962344c69957bd2aec451b6"
+    },
+    {
       "path": "handbook/content-policy.md",
       "status": "cleared",
       "license": "Apache-2.0",
       "source_kind": "original-software-and-documentation",
-      "basis": "2026-11-16 核验取源位置说明：课程资料与历年真题统一指向独立资料库 C:\\WorkSpace\\textbook-library，快照复制与 SHA-256 核验流程未变；未新增第三方内容；2026-11-16 站点结构重构：更新导航与复习入口链接、术语跨课程专节，未新增第三方内容。 2026-11-16 导航改名：学习首页改为首页；2026-11-17 复习分区去掉多余的「速查」中间层，易错点清单与术语表直接挂复习；只调整信息架构与导航文案，运行结构检查、单测和浏览器回归。",
-      "reviewed_on": "2026-11-17",
-      "sha256": "0e7691f44c33fa5cd27e6c432e3d34abe5214b1e51e1e24a92d04d31061c7cb9"
+      "basis": "2026-11-16 核验取源位置说明：课程资料与历年真题统一指向独立资料库 C:\\WorkSpace\\textbook-library，快照复制与 SHA-256 核验流程未变；未新增第三方内容；2026-11-16 站点结构重构：更新导航与复习入口链接、术语跨课程专节，未新增第三方内容。 2026-11-16 导航改名：学习首页改为首页；2026-11-17 复习分区去掉多余的「速查」中间层，易错点清单与术语表直接挂复习；只调整信息架构与导航文案，运行结构检查、单测和浏览器回归。 2026-11-23 同步独立资料库 C:\\WorkSpace\\textbook-library 按课程目录重组后的最新路径说明（<课程代码>_<课程名>/教材/ 与 _归档与记录/题库总库与核验/题库.sqlite3），保留历史路径对照说明。",
+      "reviewed_on": "2026-11-23",
+      "sha256": "0da2f0a808a6a6e0da9ec0217a392773aeabd8284c1f4d4da61ff81cd63d6ccc"
     },
     {
       "path": "handbook/deployment.md",
       "status": "cleared",
       "license": "Apache-2.0",
       "source_kind": "original-software-and-documentation",
-      "basis": "2026-11-17 复核：部署说明中的搜索索引段落按 E6 整改结果更新为去标签并保留完整正文，写明 685 条、1,191,083 B、Brotli 312,265 B、相对旧裁剪产物增加 16.08% 与 28 词 507 对无丢失，并链接整改记录；ESA 规则未改。",
-      "reviewed_on": "2026-11-17",
-      "sha256": "2b663c9ec2484b98e780734c7e757e3ebc455cfc2f5de1bc11f780b860a5bc4b"
+      "basis": "2026-11-17 复核：部署说明中的搜索索引段落按 E6 整改结果更新为去标签并保留完整正文，写明 685 条、1,191,083 B、Brotli 312,265 B、相对旧裁剪产物增加 16.08% 与 28 词 507 对无丢失，并链接整改记录；ESA 规则未改。 2026-11-23 同步 690 条搜索索引体积、客户端 cache:no-cache 条件重验证及 Umami 访问分析 CSP 域名说明。",
+      "reviewed_on": "2026-11-23",
+      "sha256": "fd9ac36048fc12d2960237f5f06d54ab6f81e385c2572baf2c2e6a271cb1d5dd"
     },
     {
       "path": "handbook/development.md",
       "status": "cleared",
       "license": "Apache-2.0",
       "source_kind": "original-software-and-documentation",
-      "basis": "2026-11-17 复核：开发说明中的 search_trim.py 条目按 E6 整改结果更新为去标签并保留完整正文、不再 1600 截断，写明实测体积与覆盖预算为 0 的口径，并链接整改记录。",
-      "reviewed_on": "2026-11-17",
-      "sha256": "cbf32c41d3a90554769035f82f3878cac06e59eca476c5afcece4bcd7fb47547"
+      "basis": "2026-11-17 复核：开发说明中的 search_trim.py 条目按 E6 整改结果更新为去标签并保留完整正文、不再 1600 截断，写明实测体积与覆盖预算为 0 的口径，并链接整改记录。 2026-11-23 同步构建钩子对称课程翻页边界、690 条搜索索引与 search.mjs 短语/同义词/超时/重验证说明、Umami 分析集成及完整 npm run check 检查命令矩阵。",
+      "reviewed_on": "2026-11-23",
+      "sha256": "6700d5a8b2ed3dac2d48b7462fba37157bb8a681cc5384b434a9780cbbc75f03"
     },
     {
       "path": "handbook/history-cleanup.md",
@@ -1751,9 +1760,9 @@
       "status": "cleared",
       "license": "Apache-2.0",
       "source_kind": "original-software-and-documentation",
-      "basis": "原创整改与验证记录，区分本地结果、证据缺口和发布状态；不含教材快照或原题答案。",
-      "reviewed_on": "2026-11-22",
-      "sha256": "1b3215f516072bdb41c2814f8cc158c0897d26603ed0c8556359cbbd15f9f7ac"
+      "basis": "原创整改与验证记录，区分本地结果、证据缺口和发布状态；不含教材快照或原题答案。 2026-11-23 补录 c10963e 提交对应的 20261122T093524Z-c10963e7afcf 正式发布清单、公网抽检与搜索冒烟结果，以及 #45/#56/#60 关单与其余 9 张议题的线上验证结论。",
+      "reviewed_on": "2026-11-23",
+      "sha256": "33a363afb2c3f8965dd51ecd474e88c3826dbf607b238d63e66478c07e749280"
     },
     {
       "path": "handbook/project-sop.md",
@@ -1769,9 +1778,9 @@
       "status": "cleared",
       "license": "Apache-2.0",
       "source_kind": "original-software-and-documentation",
-      "basis": "2026-11-22 原创项目操作文档：依据仓库现有整改记录和剩余 issue 编写分批执行、专项验收与关单流程；未包含教材快照或原题答案。",
-      "reviewed_on": "2026-11-22",
-      "sha256": "020b499c6ee052f5d5d3f38dce0aa00927dcdb093c2c6a055b40f5a99370bdb2"
+      "basis": "2026-11-22 原创项目操作文档：依据仓库现有整改记录和剩余 issue 编写分批执行、专项验收与关单流程；未包含教材快照或原题答案。 2026-11-23 更新 EXAM_DB 指向重组后的 _归档与记录/题库总库与核验/题库.sqlite3 路径。",
+      "reviewed_on": "2026-11-23",
+      "sha256": "03d13ffb8b14c8cb0aa43ded8add1d642833fdabdfeec99d52180e7f3a995bde"
     },
     {
       "path": "handbook/seo.md",

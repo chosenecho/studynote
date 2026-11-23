@@ -10,10 +10,10 @@ MkDocs 直接读取 `docs/`。课程位于 `docs/courses/<slug>/`，入口为 `i
 
 构建由 `mkdocs.yml` 注册的原生钩子处理：
 
-- `tools/mkdocs/content.py`：通过 `on_page_markdown` 添加复习工具栏、进度标记、折叠答案和图片尺寸。课程入口的“资料与核对规则”“资料依据与使用边界”“原有笔记处理”章节仅保留在源码中。
+- `tools/mkdocs/content.py`：通过 `on_page_PostContext` / `on_page_markdown` 添加复习工具栏、进度标记、折叠答案和图片尺寸，并将课程内 `previous`/`next` 与 `<head>` `rel=prev/next` 对称限制在本课程范围内（课程概览不向前跨入其他课程，课程最末应试页不向后跨入其他课程或 `reference/`）。课程入口的“资料与核对规则”“资料依据与使用边界”“原有笔记处理”章节仅保留在源码中。
 - `tools/mkdocs/licenses.py`：通过 `on_files` 将根目录许可说明、`LICENSE`、`NOTICE`、`LICENSES/` 和权利清单作为虚拟文件提供给站点。
 - `tools/mkdocs/assets.py`：处理构建产物，内联阅读样式、调用 `render-math.cjs` 将公式构建为 KaTeX HTML/MathML，清理未使用的搜索语言包与 source map。
-- `tools/mkdocs/search_trim.py`：构建后去掉搜索索引的 HTML 标签并归一空白，保留完整正文，不再按 1600 字符截断。2026-11-17 整改实测为 685 条、442,964 字符，JSON 1,191,083 B、Brotli 312,265 B；相对同批旧裁剪产物增加 16.08%，换取固定 28 词的 507 个正文词—页面对全部保留。`check:search` 的总量与单词丢失预算均为 0。只改产物，不动源页面；实测与局限见 `plans/2026-11-17-site-remediation-results.md`。
+- `tools/mkdocs/search_trim.py`：构建后去掉搜索索引的 HTML 标签并归一空白，保留完整正文，不再按 1600 字符截断。2026-11-22 整改后产物为 690 条记录、JSON 1,206,155 B、gzip 421,044 B，固定 28 词的 513 个正文词—页面对全部保留（`check:search` 总量与单词丢失预算均为 0）。只改产物，不动源页面；实测与预算边界见 [首轮执行记录](plans/2026-11-18-pdp-results.md) 与 [剩余 Issue 整改结果](plans/2026-11-22-remaining-issues-results.md)。
 
 钩子不写入 `docs/`。课程之间的链接保留原生 Markdown 路径，不再另设输出目录或改写章节文件名。
 
@@ -32,11 +32,11 @@ npm run uv:lock          # 改动依赖后重新解析并锁定
 
 ## 前端与主题
 
-`docs/assets/javascripts/reader.mjs` 负责复习记录、字号、图片预览、搜索和无障碍适配。`labs/loader.mjs` 按页面加载实验；调度页面使用 `labs/scheduler.mjs`，其模型为 `labs/scheduling.mjs`。其他实验与题库分别使用 `labs/labs.mjs`、`labs/labs-core.mjs` 和 `labs/quiz-bank.mjs`。单元测试直接导入页面使用的模型。
+`docs/assets/javascripts/reader.mjs` 负责复习记录、字号、图片预览和无障碍适配；`docs/assets/javascripts/search.mjs` 负责站内搜索交互（完整短语与已确认同义词并集召回、课程归属标签、220 字符数学摘要清洗、上下键真实链接焦点与 IME 安全回车、15 秒索引加载与 4 秒查询超时分离，以及普通索引请求 `cache: 'no-cache'` HTTP 重验证）。`labs/loader.mjs` 按页面加载实验；调度页面使用 `labs/scheduler.mjs`，其模型为 `labs/scheduling.mjs`。其他实验与题库分别使用 `labs/labs.mjs`、`labs/labs-core.mjs` 和 `labs/quiz-bank.mjs`。单元测试直接导入页面使用的模型。
 
 自测问题与选项的 ID 是永久标识，不能从数组位置重新生成。修正文案或增加干扰项保持原身份；改变题意或正确答案须增加单题 `revision`，并移除不再适用的 `legacyRevision`。版本 3 存储用选项身份保存答案，恢复时按单题版本核验；未知格式先另存备份，再启动新会话。
 
-阅读和实验样式位于 `docs/assets/stylesheets/`；KaTeX 原发行文件位于 `docs/assets/vendor/katex/`，保留其 LICENSE。模板覆盖位于 `theme/`。
+阅读和实验样式位于 `docs/assets/stylesheets/`；KaTeX 原发行文件位于 `docs/assets/vendor/katex/`，保留其 LICENSE。模板覆盖位于 `theme/`；其中 `theme/main.html` 集成 Umami 访问分析（仅在生产域名等允许环境下生效，由 `tests/unit/analytics.test.mjs` 校验）。
 
 页面用 Material 自带的导航、页脚、配色、卡片和折叠组件，课程索引另外接上。新增页面先走 `mkdocs.yml` 和 Markdown 扩展，样式只在阅读、实验、打印和无障碍上补足。
 
@@ -47,8 +47,8 @@ Material 9.7.7 的搜索分享会先保存旧链接再更新链接。`initSearch
 ## 修改与添加课程
 
 1. 修改对应章节，保留首行标题、大纲定位、学习导航、应试导航与自编练习结构，并同步大纲小节与题目的映射；插图使用本课程的相对路径。
-2. 新课程在 `config/courses.json` 注册，并添加 `index.md` 和连续编号的 `chapter-NN.md`。
-3. 更新 `mkdocs.yml` 导航、`docs/index.md` 课程卡片及 `reader.mjs` 的课程进度配置；需要自测时补充题库。
+2. 新课程在 `config/courses.json` 注册，并添加 `index.md`、`learn/index.md`、`exam/index.md`、连续编号的 `chapter-NN.md` 与 `exam/NN.md`。
+3. 更新 `mkdocs.yml` 导航、`docs/index.md` 课程卡片及 `reader.mjs` / `course-catalog.mjs` 的课程进度配置；需要自测时补充题库。
 4. 调整 `tools/checks/notes.py` 与 `tools/checks/revisions.py` 的检查范围，补充相应测试。
 5. 完成内容权利核验记录后运行检查；涉及交互时运行浏览器测试。
 
@@ -62,19 +62,25 @@ Material 9.7.7 的搜索分享会先保存旧链接再更新链接。`initSearch
 
 | 命令 | 范围 |
 | --- | --- |
-| `npm run check:structure` | 课程注册、文件编号、源码链接与目录边界 |
-| `npm run check:notes` | 笔记结构、图片引用与行文规则 |
-| `npm run check:revisions` | 已核对技术修订 |
-| `npm run check:exams` | 真题映射结构与章节落点（纯映射层，可无数据库运行） |
-| `npm run test:unit` | 原生构建钩子、许可分发、权利检查、真题合并重建与练习模型 |
-| `npm run build` | MkDocs 严格构建 |
-| `npm run check:links` | 产物链接、锚点与图片 |
-| `npm run test:browser` | 主题、搜索、阅读控制、实验、打印与窄屏 |
-| `npm run test:search` | 搜索面板结果与产物索引一致（索引真值，不校验索引是否丢词） |
-| `npm run check:search` | 产物索引对构建后页面正文的搜索完整性（原文真值，含丢失预算） |
-| `npm run check:rights` | 发布内容的核验记录、摘要与未登记文件 |
+| `npm run check:rights` | 发布内容的核验记录、LF 摘要与未登记文件 |
+| `npm run check:structure` | 课程注册、文件编号、导航标签与标题对齐、源码链接与目录边界 |
+| `npm run check:notes` | 章节与考点页 6 区块结构、练习映射、入口卡片计数与图片引用 |
+| `npm run check:revisions` | 已核对技术区分点与多媒体算术、路径、覆盖回归 |
+| `npm run check:content` | 依次执行 `check:syllabus`（大纲覆盖）、`check:counts`（章节/条目计数）、`check:arithmetic`（独立算式复算）与 `check:claims`（禁用无证据频率断言，统一「题型建议」） |
+| `npm run check:exams` | 真题映射结构与章节落点（默认纯映射层；设 `EXAM_DB=C:\WorkSpace\textbook-library\_归档与记录\题库总库与核验\题库.sqlite3` 时核对 SQLite 题库） |
+| `npm run test:unit` | Python 构建钩子、许可分发、权利、搜索、导航、SEO 单测与 Node 实验/状态/分析模型单测 |
+| `npm run build` | MkDocs 严格构建（含公式构建期预渲染与搜索索引清洗） |
+| `npm run check:a11y` | 基于 axe-core 的多页面、深浅主题与窄屏无障碍扫描 |
+| `npm run check:layout` | 桌面与移动视口横向溢出及关键布局边界扫描 |
+| `npm run check:search` | 产物索引对构建后页面正文的搜索完整性（28 词 513 词页对，零丢失预算） |
+| `npm run check:links` | 构建产物内部链接、锚点与静态资源完整性 |
+| `npm run check:seo` | Sitemap、标题、摘要、canonical、noindex、Open Graph 与 JSON-LD 结构化数据 |
+| `npm run test:browser` | 交互实验（`labs.test.mjs`）、历史缺陷（`issues.test.mjs`）与跨页导航/搜索/恢复矩阵（`remediation.test.mjs`） |
+| `npm run test:search` | 浏览器搜索面板与产物索引一致性、同义词、课程标签、220 字符摘要与超时恢复（25 词 291 词页对） |
+| `npm run measure:performance` | 固定阅读样本页面冷上下文 LCP、CLS 与传输量实验室测量 |
+| `npm run measure:search` | 桌面与移动模拟下的搜索索引传输、冷开、首查与稳态查询时延预算判定 |
 
-`npm run check` 依次执行权利、结构、笔记结构、技术回归、大纲与练习覆盖、真题映射、单元测试、严格构建、搜索完整性与产物链接、SEO 检查。发布命令在上传前再次约束内容权利。
+`npm run check` 依次执行 `check:rights`、`check:structure`、`check:notes`、`check:revisions`、`check:content`、`check:exams`、`test:unit`、`build`、`check:a11y`、`check:layout`、`check:search`、`check:links` 和 `check:seo`。发布命令在上传前再次约束内容权利。
 
 Playwright 为仓库锁定的开发依赖。浏览器证据默认写入 `artifacts/browser/labs/`；`STUDY_BASE_URL` 和 `STUDY_OUTPUT_DIR` 可指定站点与证据目录。
 

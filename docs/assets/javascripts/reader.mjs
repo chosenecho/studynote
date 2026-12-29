@@ -240,37 +240,75 @@ import {createReadingStore, READING_KEY} from "./reading-state.mjs";
   /** Wide display formulas get the same swipe/keyboard affordance as wide tables. */
   function initMathScrollHints() {
     let timer = 0;
+    const hintClass = "math-scroll-hint";
+    const addedAttributes = new Map();
+    // Material's wrapper (div.arithmatex) is the element that scrolls sideways:
+    // it is overflow:auto while the inner .katex-display is capped at min-content.
+    // Walk from the display to that wrapper so the affordance lands on the layer
+    // that really moves, and still works if a different ancestor scrolls.
+    function findScroller(display) {
+      const boundary = display.closest(".arithmatex") || display;
+      for (let node = display; node; node = node.parentElement) {
+        if (/(auto|scroll)/.test(getComputedStyle(node).overflowX) && node.scrollWidth > node.clientWidth + 2) return node;
+        if (node === boundary) break;
+      }
+      return null;
+    }
+    function enableFormulaScroll(scroller) {
+      if (addedAttributes.has(scroller)) return;
+      const added = [];
+      const attributes = { tabindex: "0", role: "region", "aria-label": "可横向滚动的公式" };
+      for (const [name, value] of Object.entries(attributes)) {
+        if (scroller.hasAttribute(name)) continue;
+        scroller.setAttribute(name, value);
+        added.push(name);
+      }
+      addedAttributes.set(scroller, added);
+      scroller.classList.add("is-scrollable");
+    }
     function update() {
+      const active = new Set();
       document.querySelectorAll(".katex-display").forEach((display) => {
-        const scrollable = display.scrollWidth > display.clientWidth + 2;
-        display.classList.toggle("is-scrollable", scrollable);
-        if (!scrollable) {
-          const stale = display.previousElementSibling;
-          if (stale && stale.classList.contains("math-scroll-hint")) stale.remove();
-          return;
-        }
-        if (!display.hasAttribute("tabindex")) {
-          display.tabIndex = 0;
-          display.setAttribute("role", "region");
-          display.setAttribute("aria-label", "可横向滚动的公式");
-        }
-        const previous = display.previousElementSibling;
-        if (!previous || !previous.classList.contains("math-scroll-hint")) {
+        const scroller = findScroller(display);
+        if (!scroller) return;
+        active.add(scroller);
+        enableFormulaScroll(scroller);
+        const previous = scroller.previousElementSibling;
+        if (!previous || !previous.classList.contains(hintClass)) {
           const hint = document.createElement("p");
-          hint.className = "table-scroll-hint math-scroll-hint";
+          hint.className = "table-scroll-hint " + hintClass;
           hint.textContent = "公式较宽，可左右滑动查看";
-          display.parentElement.insertBefore(hint, display);
+          scroller.parentElement.insertBefore(hint, scroller);
         }
       });
+      document.querySelectorAll("." + hintClass).forEach((hint) => {
+        const next = hint.nextElementSibling;
+        if (!next || !active.has(next)) hint.remove();
+      });
+      // Release elements that stopped overflowing after a wider viewport,
+      // a smaller font size or a repeated update.
+      for (const [scroller, names] of addedAttributes) {
+        if (active.has(scroller)) continue;
+        scroller.classList.remove("is-scrollable");
+        for (const name of names) scroller.removeAttribute(name);
+        addedAttributes.delete(scroller);
+      }
+    }
+    function schedule(delay = 150) {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(update, delay);
     }
     update();
     window.addEventListener("load", update, { once: true });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(update).catch(() => {});
     window.setTimeout(update, 800);
-    window.addEventListener("resize", () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(update, 150);
+    window.addEventListener("resize", () => schedule());
+    document.addEventListener("change", (event) => {
+      if (event.target instanceof Element && event.target.matches("[data-reading-size]")) schedule(0);
     });
+    document.addEventListener("toggle", (event) => {
+      if (event.target instanceof HTMLDetailsElement) schedule(0);
+    }, true);
   }
 
   /** Keep a second tab in sync after the review checkbox changes elsewhere. */

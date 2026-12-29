@@ -1,5 +1,6 @@
 // Answers persist option identities; the public API accepts current canonical indices.
 export const QUIZ_STORAGE_KEY = 'studynote:quiz:v1';
+const resetNotice = '题库中实质修订或移除的题目已单独重置，其余记录保留。';
 
 export function createQuizStore(questions, storage, now = Date.now, {random = Math.random} = {}) {
   const byId = new Map(questions.map(q => [String(q.id), q]));
@@ -58,7 +59,7 @@ export function createQuizStore(questions, storage, now = Date.now, {random = Ma
         if (validCourse(course)) state.settings[course] = settingsFor(course,value);
       }
       for (const [id, record] of Object.entries(raw.records || {})) {
-        if (!compatible(id)) { notice = '题库中实质修订或移除的题目已单独重置，其余记录保留。'; continue; }
+        if (!compatible(id)) { notice = resetNotice; continue; }
         const lastAnswer = decode(id,record?.lastAnswer);
         if (lastAnswer === null || !Number.isSafeInteger(record.attempts) || record.attempts < 1 ||
             !Number.isSafeInteger(record.correctCount) || record.correctCount < 0 || record.correctCount > record.attempts) continue;
@@ -66,15 +67,26 @@ export function createQuizStore(questions, storage, now = Date.now, {random = Ma
       }
       for (const [course, session] of Object.entries(raw.sessions || {})) {
         if (!validCourse(course) || !Array.isArray(session?.ids) || !session.ids.length) continue;
-        const ids = session.ids.map(String);
-        if (new Set(ids).size !== ids.length || ids.some(id => !compatible(id) || !matches(byId.get(id),course))) continue;
-        if (!Number.isInteger(session.index) || session.index < 0 || session.index > ids.length) continue;
+        const original = session.ids.map(String);
+        if (new Set(original).size !== original.length || original.some(id => !byId.has(id) || !matches(byId.get(id),course))) continue;
+        if (!Number.isInteger(session.index) || session.index < 0 || session.index > original.length) continue;
+        // Skip obsolete revisions in this round. Count only retained questions
+        // before the cursor so the next valid question stays in place.
+        const ids = [];
+        let index = 0;
+        for (const [position,id] of original.entries()) {
+          if (!compatible(id)) continue;
+          ids.push(id);
+          if (position < session.index) index++;
+        }
+        if (ids.length !== original.length) notice = resetNotice;
+        if (!ids.length) continue;
         const answers = {}, orders = {};
         let valid = true;
         for (const [i,id] of ids.entries()) {
           const value = session.answers?.[id];
-          if (i < session.index && value === undefined) valid = false;
-          if (i > session.index && value !== undefined) valid = false;
+          if (i < index && value === undefined) valid = false;
+          if (i > index && value !== undefined) valid = false;
           if (value !== undefined) {
             const answer = decode(id,value);
             if (answer === null) valid = false; else answers[id] = answer;
@@ -84,12 +96,12 @@ export function createQuizStore(questions, storage, now = Date.now, {random = Ma
           if (!Array.isArray(saved) || new Set(saved).size !== saved.length || saved.some(option => !options.includes(option))) valid = false;
           else orders[id] = [...saved, ...options.filter(option => !saved.includes(option))];
         }
-        if (valid) state.sessions[course] = {ids,index:session.index,answers,orders,mode:session.mode === 'missed'?'missed':'all',settings:settingsFor(course,session.settings)};
+        if (valid) state.sessions[course] = {ids,index,answers,orders,mode:session.mode === 'missed'?'missed':'all',settings:settingsFor(course,session.settings)};
       }
       state.history = Array.isArray(raw.history) ? raw.history.filter(row => validCourse(row?.course) &&
         Number.isInteger(row.total) && row.total > 0 && Number.isInteger(row.correct) && row.correct >= 0 &&
         row.correct <= row.total && Number.isFinite(row.at)).slice(-20).map(row => ({course:row.course,total:row.total,correct:row.correct,at:row.at})) : [];
-      if (legacy) notice = '旧版自测记录已迁移；已作答内容和历史成绩保留，新题组选项会重新分布。';
+      if (legacy) notice = '旧版自测记录已迁移。' + (notice || '已作答内容和历史成绩保留，新题组选项会重新分布。');
     } else if (raw) {
       // Back up before the first new session can overwrite an unknown schema.
       try {

@@ -116,18 +116,18 @@ OS：操作系统概论；CO：计算机组成原理；CN：计算机网络技�
 | --- | --- | --- |
 | 表示媒体 / 存储媒体 | 编码形式 / 保存数据的实体 | [多媒体技术及应用第1章](../courses/multimedia-technology/chapter-01.md#s1) |
 | 实时 / 顺序流式传输 | 按时间送达 / 顺序下载边播放 | [多媒体技术及应用第1章](../courses/multimedia-technology/chapter-01.md#s5) |
-| 输入码 / 机内码（内部编码） / 字形 | 输入选择 / 机内表示 / 显示字形 | [多媒体技术及应用第3章](../courses/multimedia-technology/chapter-03.md#s2) |
+| 输入码 / 机内码（内部编码） / 字形 | 输入选择 / 机内表示 / 字体决定的显示字形 | [多媒体技术及应用第3章](../courses/multimedia-technology/chapter-03.md#s2) · [字形见第3节](../courses/multimedia-technology/chapter-03.md#s3) |
 | OCR | 页图识别字符，仍需对照原页 | [多媒体技术及应用第3章](../courses/multimedia-technology/chapter-03.md#s6) |
 | 像素尺寸 / ppi / dpi | 像素数、每英寸像素数、每英寸点数 | [多媒体技术及应用第4章](../courses/multimedia-technology/chapter-04.md#s2) |
-| 颜色深度（位深） / 像素数据量 | 每像素位数 / 未压缩总字节 | [多媒体技术及应用第4章](../courses/multimedia-technology/chapter-04.md#s5) |
+| 颜色深度（位深） / 像素数据量 | 每像素位数 / 未压缩像素数据总字节（不含文件头等开销） | [多媒体技术及应用第4章](../courses/multimedia-technology/chapter-04.md#s5) |
 | 采样 / 量化 / 编码 | 时间取样 / 幅值离散 / 二进制表示 | [多媒体技术及应用第5章](../courses/multimedia-technology/chapter-05.md#s2) |
 | PCM 数据量 | 未压缩采样字节，需采样率等四参数 | [多媒体技术及应用第5章](../courses/multimedia-technology/chapter-05.md#s3) |
 | MIDI | 演奏消息，不含波形采样 | [多媒体技术及应用第5章](../courses/multimedia-technology/chapter-05.md#s4) |
 | 制式 / 编码 / 文件格式 | 信号组织 / 压缩方法 / 文件封装 | [多媒体技术及应用第6章](../courses/multimedia-technology/chapter-06.md#s3) |
 | 工程 / 输出 | 剪辑工程 / 交付成品 | [多媒体技术及应用第6章](../courses/multimedia-technology/chapter-06.md#s4) |
-| 普通帧 / 关键帧 / 空白关键帧 | 延续 / 定义画面 / 清空一段 | [多媒体技术及应用第7章](../courses/multimedia-technology/chapter-07.md#s5) |
+| 普通帧 / 关键帧 / 空白关键帧 | 延续 / 定义内容或变化 / 空白、不继承左侧内容 | [多媒体技术及应用第7章](../courses/multimedia-technology/chapter-07.md#s5) |
 | 动作补间 / 形状补间 | 属性变化 / 轮廓变形 | [多媒体技术及应用第7章](../courses/multimedia-technology/chapter-07.md#s6) |
-| 文档相对路径 | 相对当前文档目录 | [多媒体技术及应用第8章](../courses/multimedia-technology/chapter-08.md#s4) |
+| 文档相对路径 | 从当前文档所在文件夹算起 | [多媒体技术及应用第8章](../courses/multimedia-technology/chapter-08.md#s7) |
 | 导航图 / 情节串联图板（屏幕脚本） | 内容关系与跳转 / 各屏要素 | [多媒体技术及应用第9章](../courses/multimedia-technology/chapter-09.md#s5) |
 
 ## 跨课程专题 {#cross}

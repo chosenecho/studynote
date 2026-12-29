@@ -15,11 +15,26 @@
 }
 :where(button, a, select, input, summary) { touch-action: manipulation; }
 :where(a, button, input, select, summary, [tabindex]):focus-visible { outline: 2px solid var(--note-focus); outline-offset: 2px; }
+/* Material uses the js-focus-visible class and otherwise clears summary outlines;
+   native :focus-visible still marks keyboard focus when scripts are disabled. */
+.md-typeset summary:focus-visible { outline: 2px solid var(--note-focus); outline-offset: 2px; }
+/* Without scripts there is no reader.mjs inert on the folded drawer, so its
+   off-screen links stay in the tab order. Hide the whole drawer until the
+   native #__drawer checkbox opens it; Material's child rules set visibility
+   back to visible, so hidden must reach every descendant. */
+@media screen and (max-width: 76.234375em) {
+  [data-md-toggle="drawer"]:not(:checked) ~ .md-container .md-sidebar--primary,
+  [data-md-toggle="drawer"]:not(:checked) ~ .md-container .md-sidebar--primary * { visibility: hidden; }
+}
 .md-nav .md-nav__link:focus-visible { outline-offset: -2px; }
+/* Keep the prompt below Material's floating back-to-top button on return. */
+.md-typeset .practice-target { scroll-margin-top: 6rem; }
 /* Material 把主题切换收成 0×0 的单选框（页面第 4 个 Tab 站就停在这里），焦点环画在
    不可见的 input 上，键盘用户什么都看不到。可见的是它后面那个 label（Material 用 for
    指向另一个选项，换主题时会互换），把焦点环画到 label 上。 */
 .md-header .md-option:focus-visible + .md-header__button { outline: 2px solid var(--note-focus); outline-offset: 2px; }
+/* Without the scroll script the translated second title never appears, but widens the page. */
+.no-js .md-header__topic + .md-header__topic { display: none; }
 .md-typeset.chapter-prose { font-size: var(--note-font-size, 16px); }
 .md-typeset.chapter-prose > :is(p, ul, ol, blockquote, .exercise-item) { max-width: 42em; }
 .md-typeset.chapter-prose :is(table:not([class]), details, .admonition) { font-size: 1em; }

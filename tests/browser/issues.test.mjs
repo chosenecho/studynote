@@ -131,6 +131,20 @@ try {
   await page.goto(beforeComposition, {waitUntil: 'networkidle'});
   await searchFor('死锁');
   ok('Arrow keys move native result focus, Enter opens a result, and IME confirmation stays in the field');
+  // A nested article stops Chromium from naming links from their contents.
+  const resultLinks = page.locator('.md-search-result__link');
+  const titleIds = new Set();
+  assert(await resultLinks.count() > 0);
+  for (const link of await resultLinks.all()) {
+    const heading = link.getByRole('heading');
+    const title = (await heading.innerText()).trim();
+    const id = await heading.getAttribute('id');
+    assert(title && id && !titleIds.has(id) && await heading.isVisible());
+    titleIds.add(id);
+    assert.equal(await link.getAttribute('aria-labelledby'), id);
+    assert.equal(await link.and(page.getByRole('link', {name: title, exact: true})).count(), 1);
+  }
+  ok('Each result link exposes its own visible heading as its accessible name');
   assert.match(await page.locator('.md-search-result__link').first().innerText(), /死锁与必要条件/);
   ok('Chinese search keeps the Lunr-ranked chapter result instead of replacing it wholesale with fallback ordering');
   assert.equal((await page.locator('.md-search-result__list').innerText()).includes('<p>'), false, 'Fallback snippets omit HTML tags');

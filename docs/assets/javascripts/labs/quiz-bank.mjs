@@ -1199,8 +1199,7 @@ export const questions = [
       "46:3"
     ],
     "sections": [
-      7,
-      8
+      7
     ],
     "origin": "original"
   },
@@ -1304,8 +1303,8 @@ export const questions = [
       "50:3"
     ],
     "sections": [
-      2,
-      5
+      5,
+      2
     ],
     "origin": "original"
   },
@@ -1365,7 +1364,7 @@ export const questions = [
     "id": 53,
     "course": "mm",
     "chapter": 6,
-    "prompt": "把字幕放进时间线并调整片段顺序，说明完成了哪个环节？",
+    "prompt": "对视频片段进行拼接与裁剪，说明完成了哪个环节？",
     "options": [
       "进行了内容编辑",
       "已经确定所有编码参数",
@@ -1373,9 +1372,8 @@ export const questions = [
       "已将影片导出成目标播放文件"
     ],
     "answer": 0,
-    "explanation": "字幕和顺序属于编辑内容。压缩参数、影片输出与独立播放验证是其他环节，不能从一次时间线操作推断全部完成。 时间线编辑和输出是不同阶段，还应选择输出条件并独立验证结果。",
-    "revision": 1,
-    "legacyRevision": 1,
+    "explanation": "拼接插入片段，裁剪删除片段，二者都属于内容编辑。给已有画面加字幕属于效果处理。完成剪接后，还要确定编码参数、输出影片并在目标环境中验证播放。",
+    "revision": 2,
     "optionIds": [
       "53:0",
       "53:1",
@@ -1383,7 +1381,7 @@ export const questions = [
       "53:3"
     ],
     "sections": [
-      3
+      2
     ],
     "origin": "original"
   },
@@ -1435,8 +1433,8 @@ export const questions = [
       "55:3"
     ],
     "sections": [
-      5,
-      10
+      10,
+      5
     ],
     "origin": "original"
   },
@@ -1489,7 +1487,7 @@ export const questions = [
       "57:3"
     ],
     "sections": [
-      4
+      7
     ],
     "origin": "original"
   },
@@ -1568,8 +1566,8 @@ export const questions = [
       "60:3"
     ],
     "sections": [
-      4,
-      6
+      6,
+      4
     ],
     "origin": "original"
   },
@@ -1595,8 +1593,7 @@ export const questions = [
       "61:3"
     ],
     "sections": [
-      3,
-      4
+      3
     ],
     "origin": "original"
   },
@@ -1649,8 +1646,8 @@ export const questions = [
       "63:3"
     ],
     "sections": [
-      1,
-      2
+      2,
+      1
     ],
     "origin": "original"
   },
@@ -1676,7 +1673,6 @@ export const questions = [
       "64:3"
     ],
     "sections": [
-      4,
       5,
       6
     ],
@@ -1730,8 +1726,8 @@ export const questions = [
       "66:3"
     ],
     "sections": [
-      7,
-      8
+      8,
+      7
     ],
     "origin": "original"
   },
@@ -1810,8 +1806,7 @@ export const questions = [
       "69:3"
     ],
     "sections": [
-      4,
-      5
+      4
     ],
     "origin": "original"
   },
@@ -1863,8 +1858,8 @@ export const questions = [
       "71:3"
     ],
     "sections": [
-      1,
-      3
+      3,
+      1
     ],
     "origin": "original"
   },
@@ -1969,6 +1964,7 @@ export const questions = [
       "75:3"
     ],
     "sections": [
+      7,
       4
     ],
     "origin": "original"
@@ -2047,9 +2043,10 @@ export const questions = [
       "78:3"
     ],
     "sections": [
-      1,
+      6,
+      4,
       2,
-      4
+      1
     ],
     "origin": "original"
   }

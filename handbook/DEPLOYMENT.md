@@ -20,11 +20,13 @@ workbench version
 
 ## 发布过程
 
+先按[开发手册](DEVELOPMENT.md)完成全量检查和两组浏览器回归，核对候选提交、工作树、对应 CI 结果和当前 ECS 发布编号。确认回退版本可公开后，在获准的发布窗口运行 `npm run deploy`。
+
 [ecs.mjs](../tools/deploy/ecs.mjs) 在权利检查后执行内容、修订、模型、严格构建、链接和浏览器检查，随后打包 `dist/`。构建直接读取 `docs/`，无旧目录转换层。
 
 上传前确认远端归档和发布目录不存在。归档经 SHA-256 校验后解包到 `/var/www/studynote/releases/<release>/`，目录权限为 `755`，文件为 `644`。通过 `nginx -t` 后，原子切换 `current` 符号链接并重载 Nginx。激活失败时恢复原链接。源码提交、内容摘要、逐文件摘要、缓存刷新请求与激活结果保存在本地 `artifacts/releases/<release>/`。
 
-激活后刷新正式域名和跳转域名的 ESA 缓存，读取 `studynote.chosenecho.top/__release.json` 确认发布编号。随后按 `dist/` 的页面清单用 curl 每十页一批请求每个页面，把边缘缓存填满，避免发布后的第一批访问全部回源；预热结果写入 `artifacts/releases/<release>/warm.json`。Node 的 fetch 在这里不可用：并发请求报 `TypeError: fetch failed`，串行几十次后报 `ENOTFOUND`，每建一个连接都要一次 DNS 解析。日常发布无需改变 DNS、证书或源站校验值。
+激活后刷新正式域名和跳转域名的 ESA 缓存，核对 `current` 与 `studynote.chosenecho.top/__release.json` 的发布编号。按 `dist/` 页面清单分批预热，核对 `artifacts/releases/<release>/warm.json`。抽查首页、学习与应试入口、练习、搜索、根域跳转、canonical、robots.txt、Sitemap 和真实 404。检查边缘与源站证书，剩余不足 30 天升为 P1。日常发布无需改变 DNS、证书或源站校验值。
 
 ## DNS 与回源
 
@@ -41,7 +43,7 @@ workbench version
 
 ESA 先删除客户端提供的 `X-Studynote-Origin`，再加入站点独有的随机校验值。Nginx 仅接受匹配值，拒绝其他源站请求；未知 Host 直接断开连接。映射文件为 `/etc/nginx/conf.d/10-studynote-auth.conf`，由 root 持有并设为 `600`。校验值只放在该服务器文件、ESA 请求头规则和本地受保护操作资料中。更换时须协调两端，不能只改一端。
 
-此次 ESA `CreateOriginProtection` 返回 `FunctionArgError`，没有取得回源 IP 白名单，也没有开启该功能。当前源站访问校验依靠上述随机值，不应在控制台记录或交付说明中写成已启用 ESA IP 收敛。
+源站访问校验依靠上述随机值。ESA 回源 IP 白名单尚未确认启用，变更后须单独核对配置与访问结果。
 
 ## 证书续期
 
@@ -58,13 +60,7 @@ systemctl status certbot.timer
 
 缓存值由 [nginx-http.conf](../tools/deploy/nginx-http.conf) 的映射定义。普通页面与未指纹化脚本缓存一小时；Material 指纹资源长期不可变缓存；图标、第三方静态库与课程插图按日缓存。错误响应使用 `no-store`。ESA 跟随源站缓存策略，静态内容的缓存键忽略查询参数，POST 不缓存，ACME 与发布信息绕过缓存。退役的边缘响应头缓存规则已删除，避免把源站错误页改成长缓存。
 
-页面 TTL 从 300 秒提到 3600 秒，是因为 5 Mbps 源站下每五分钟回源一次会把出口带宽吃满；发布脚本在激活后清空两个域名的 ESA 缓存，新内容仍然立即生效，`must-revalidate` 保证过期后不会返回旧页面。边缘规则同时开启 `ServeStale`，源站变慢或短暂不可用时返回旧缓存而不是错误页。
-
-历史观测中，`/search/search_index.json` 连续请求为 `MISS`。为此，`study-search-index` 规则单独设 `override_origin` 与 `EdgeCacheTtl` 3600 秒并开启 `ServeStale`，浏览器仍跟随源站；该现象不足以推出所有 `application/json` 都不缓存。注意 ESA 的 `EdgeCacheMode` 没有 `cache_ttl` 这个值，写错会返回 `InvalidParameter.ArgValue`。
-
-2026-11-17 13:11–13:14（+08）公网复验：搜索索引首请求 `MISS`，后两次 `HIT`，`Age` 为 4／6 秒，三次正文 SHA-256 一致。该次观测说明单边缘节点已缓存索引，不证明所有节点或未来发布后均如此；后续复验仍应同时记录 `Age`、缓存状态、正文散列与观测时间。原始证据见 `artifacts/eval/2026-11-17/online/`，摘要见 [全站评估结果](plans/2026-11-17-site-evaluation-results.md)。
-
-当前 [search_trim.py](../tools/mkdocs/search_trim.py) 在构建后去掉 HTML 标签并归一空白，保留完整正文，不再按 1600 字符截断。2026-11-22 整改后的本地产物为 690 条记录、JSON 1,206,155 B、gzip 421,044 B，固定 28 词／513 个正文词—页面对无丢失；客户端 `search.mjs` 对普通索引请求使用 `cache: 'no-cache'` 触发条件重验证（避免发布刷完边缘缓存后浏览器仍直接复用本地一小时新鲜期的旧索引），显式重试使用 `cache: 'reload'`，详见[首轮整改记录](plans/2026-11-17-site-remediation-results.md)与[剩余 Issue 整改结果](plans/2026-11-22-remaining-issues-results.md)。体积随内容变化，本地产物不代表已经发布或复验线上缓存。ESA 规则改动需 `npm run esa:configure -- --apply` 才生效。
+搜索索引 `/search/search_index.json` 单独使用 `study-search-index` 规则，设置 `override_origin` 与 `EdgeCacheTtl` 3600 秒。边缘 `ServeStale` 在源站异常时可能返回旧内容。发布后重复请求同一节点，记录 `Age`、命中状态、响应正文 SHA-256 和时间，核对候选产物。浏览器重验证策略见[架构](ARCHITECTURE.md)。
 
 HTTPS、CSP、防嵌入、防 MIME 嗅探、HSTS、权限与来源策略由命名规则维护；其中 CSP 的 `script-src` 允许 `https://cloud.umami.is`、`connect-src` 允许 `https://gateway.umami.is` 以支持站点 Umami 访问统计。压缩和原有 TLS 安全设置继续保留。已关闭 ESA 质量数据采集，避免向 HTML 注入外部 RUM 脚本。预览与同步：
 
@@ -83,6 +79,6 @@ WAF 保留扫描路径拦截；防盗链同时覆盖 `/assets/` 和课程 `figur
 
 源站日志为 `/var/log/nginx/studynote.access.log` 与 `studynote.error.log`。访问日志不记录源站校验头或查询参数值。线上排查同时核对 `/__release.json`、ESA 缓存状态、HTTP 状态和资源 MIME；不存在的页面须返回 HTTP 404，模块脚本须返回 JavaScript 类型。
 
-当前仓库发布入口只使用 ECS，不再提供 Pages 发布命令。本轮曾在新建的 studynote Pages 项目上传测试及生产版本，但该项目没有绑定正式域名；默认调试地址实测需要访问验证。旧 os-study-notes 项目同样没有正式域名绑定。云端历史版本的保留与清理须单独核查。
+若公网核验失败，先区分源站切换、边缘缓存与访问故障。回退后重查发布编号和核心路径，记录影响范围、恢复时间与验证结果。云端旧版本的保留与清理须单独核查。
 
 官方接口参考：[HTTPS 回源](https://help.aliyun.com/zh/edge-security-acceleration/esa/user-guide/back-to-source-protocols-and-ports)、[回源规则 API](https://help.aliyun.com/zh/edge-security-acceleration/esa/api-esa-2024-09-10-createoriginrule)、[缓存规则 API](https://help.aliyun.com/zh/edge-security-acceleration/esa/api-esa-2024-09-10-createcacherule)。本仓库实际配置值以配置文件和线上读取结果为准。

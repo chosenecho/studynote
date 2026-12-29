@@ -56,9 +56,9 @@
 | [文本](../courses/multimedia-technology/chapter-03.md#s6) | 页图、OCR 字符与校对结果 | 对照原页检查文字和结构 |
 | [图像](../courses/multimedia-technology/chapter-04.md#s5) | 像素数、物理尺寸与文件字节数 | 写 ppi、位深和开销条件 |
 | [音频](../courses/multimedia-technology/chapter-05.md#s3) | bit/s、B/s 与 PCM 总量 | 单位先统一，压缩文件另判 |
-| [视频](../courses/multimedia-technology/chapter-06.md#s3) | 帧与场、制式与编码、工程与影片 | 分类后分别核对输入与交付 |
+| [视频](../courses/multimedia-technology/chapter-06.md#s3)（帧与场见[第 1 节](../courses/multimedia-technology/chapter-06.md#s1)） | 帧与场、制式与编码、工程与影片 | 分类后分别核对输入与交付 |
 | [动画](../courses/multimedia-technology/chapter-07.md#s10) | 完整帧数与首末时间戳间隔 | 明确计数、恒定帧率及导出范围 |
-| [制作工具](../courses/multimedia-technology/chapter-08.md#s4) | 文档参照、映像生成与目标端运行 | 逐级算路径，逐环节登记验证 |
+| [制作工具](../courses/multimedia-technology/chapter-08.md#s7)（映像生成见[第 4 节](../courses/multimedia-technology/chapter-08.md#s4)） | 文档参照、映像生成与目标端运行 | 逐级算路径，逐环节登记验证 |
 | [项目开发](../courses/multimedia-technology/chapter-09.md#s6) | 制作端预览与交付验收 | 保留版本、环境、预期和实际 |
 
 旧软件任务按教材版本描述；OCR 错误与原书疑点见对应正文。

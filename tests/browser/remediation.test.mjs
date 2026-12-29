@@ -348,7 +348,59 @@ try{
     const bytes=await response.body();
     assert.deepEqual([...bytes.subarray(1,4)],[80,78,71]);
   }
+  const multimedia=base+'/courses/multimedia-technology/';
+  for(let n=1;n<=9;n++){
+    const chapter=String(n).padStart(2,'0');
+    for(const path of [`chapter-${chapter}/`,`exam/${chapter}/`]){
+      await staticPage.goto(multimedia+path);
+      const article=staticPage.locator('article');
+      const answers=article.locator('details');
+      assert(await answers.count()>0,`${path} has no disclosures`);
+      assert.equal(await article.locator('details[open]').count(),0,`${path} exposed an answer`);
+      if(path.startsWith('exam/')){
+        assert.equal(await article.locator('h2').count(),6);
+        assert(await article.locator(`a[href^="../../chapter-${chapter}/#"]`).count()>0,`${path} needs a direct return link`);
+      }
+      for(const width of [320,390]){
+        await staticPage.setViewportSize({width,height:844});
+        const overflow=await staticPage.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+        assert(overflow<=1,`${path} without JS at ${width}px overflows by ${overflow}px`);
+      }
+      const summary=answers.first().locator('summary');
+      await summary.press('Enter');
+      assert(await summary.evaluate(el=>el===document.activeElement && getComputedStyle(el).outlineStyle!=='none'),`${path} visible keyboard focus`);
+      assert.notEqual(await answers.first().getAttribute('open'),null,`${path} keyboard disclosure`);
+    }
+  }
+  ok('All nine multimedia chapters and exams fit without JS at 320 and 390px and expose keyboard disclosures and review links');
+  await staticPage.setViewportSize({width:320,height:844});
+  await staticPage.goto(multimedia+'exam/05/');
+  await staticPage.locator('article a[href="#pcm-check"]').first().press('Enter');
+  const shortPractice=staticPage.url();
+  assert.equal(new URL(shortPractice).hash,'#pcm-check');
+  const pcmPrompt=staticPage.locator('article li:has(> #pcm-check)');
+  assert.equal(await pcmPrompt.evaluate(li=>[...li.parentElement.children].indexOf(li)+1),10);
+  await staticPage.locator('article details summary').press('Enter');
+  await staticPage.goto('about:blank');
+  await staticPage.goto(shortPractice);
+  await staticPage.evaluate(()=>document.fonts.ready);
+  assert.equal(await staticPage.locator('article details[open]').count(),0);
+  const pcmBox=await pcmPrompt.boundingBox();
+  assert(pcmBox.y>=await staticPage.locator('.md-header').evaluate(el=>el.getBoundingClientRect().bottom));
+  assert(pcmBox.y+pcmBox.height<=844);
+  ok('No-JS short practice reopens at PCM prompt 10 with the answer closed');
   await nojs.close();
+  await page.setViewportSize({width:320,height:640});
+  await page.goto(multimedia+'exam/05/');
+  await page.locator('article summary').press('Enter');
+  await page.locator('article a[href="#pcm-check"]').last().click();
+  await page.waitForURL(shortPractice);
+  await page.waitForFunction(()=>{
+    const question=document.querySelector('#pcm-check').closest('li').getBoundingClientRect();
+    const top=document.querySelector('.md-top').getBoundingClientRect();
+    return question.top>=top.bottom && question.bottom<=innerHeight;
+  });
+  ok('Returning to PCM prompt 10 keeps the question below the floating back-to-top button');
   ok('No-JS pre-rendered formulas, deferred theme bundle and five valid course-aware PNG share cards');
   }
   assert.deepEqual(report.errors,[]);

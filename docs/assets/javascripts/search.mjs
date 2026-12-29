@@ -275,6 +275,12 @@ if (root) {
         const article = document.createElement('article');
         article.className = 'md-search-result__article md-typeset';
         const title = document.createElement(i ? 'h3' : 'h2');
+        // The link wraps an article, which Chromium's name-from-content walk does
+        // not enter, so point the link at its visible title explicitly. The id is
+        // positional per render and never contains index or document strings.
+        const titleId = 'study-search-result-title-' + shown;
+        title.id = titleId;
+        link.setAttribute('aria-labelledby', titleId);
         title.append(safeMarkup(doc.title));
         article.append(title);
         const course = courseNames[url.pathname.match(/\/courses\/([^/]+)\//)?.[1]];

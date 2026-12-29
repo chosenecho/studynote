@@ -9,6 +9,8 @@ OUT = ROOT / 'artifacts/eval/counts.json'
 courses = json.loads((ROOT / 'config/courses.json').read_text(encoding='utf-8'))
 errors, warnings = [], []
 report = []
+PRACTICE = re.compile(r'^## 练习[^\n]*\n([\s\S]*?)(?=^## |\Z)', re.M)
+SUMMARY = re.compile(r'(\d+)\s*个讲解小节\s*[、，,]\s*(\d+)\s*道练习')
 
 
 def numbered_items(block):
@@ -29,6 +31,7 @@ def table_rows(block, header):
 
 for course in courses:
     folder = ROOT / 'docs/courses' / course['slug']
+    total_sections = total_exercises = 0
     index = (folder / 'exam/index.md').read_text(encoding='utf-8')
     cards = {}
     for number, backed, memo in re.findall(r'\(\s*(\d{2})\.md\)\*\*\n\n必背 (\d+) 条 · 默写 (\d+) 题', index):
@@ -53,6 +56,10 @@ for course in courses:
         section_labels = [int(n) for n in re.findall(r'^\*\*第 (\d+) 节\*\*', backed_block, re.M)]
         objective_labels = [int(n) for n in re.findall(r'^\*\*考纲条目 (\d+)\*\*', backed_block, re.M)]
         sections_in_chapter = len(re.findall(r'^## \d+ .+? \{#s\d+\}$', note, re.M))
+        total_sections += sections_in_chapter
+        practice = PRACTICE.search(note)
+        if practice:
+            total_exercises += len(re.findall(r'^\*\*\d+\. ', practice[1], re.M))
         if any(n < 1 or n > sections_in_chapter for n in section_labels):
             errors.append(f"{course['slug']} ch{chapter_no:02}: 必背清单 cites a section outside 1..{sections_in_chapter}")
         if section_labels != sorted(section_labels):
@@ -79,6 +86,14 @@ for course in courses:
             'terms': len(terms),
             'terms_absent': absent,
         })
+    # Only some course introductions state overall totals. Compare with the
+    # source questions, independently of the chapter cards and exam sheets.
+    intro = (folder / 'index.md').read_text(encoding='utf-8')
+    for sections, exercises in SUMMARY.findall(intro):
+        if int(sections) != total_sections:
+            errors.append(f"{course['slug']}/index: {sections} 个讲解小节, chapters have {total_sections}")
+        if int(exercises) != total_exercises:
+            errors.append(f"{course['slug']}/index: {exercises} 道练习, chapters have {total_exercises}")
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 OUT.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding='utf-8')

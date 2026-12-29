@@ -25,6 +25,8 @@ DIALOG = (
     '<img alt=""></div><p></p></dialog>'
 )
 EXERCISE_SECTION = re.compile(r'(^## 练习[^\n]*\n)([\s\S]*?)(?=^## |\Z)', re.M)
+FENCE = re.compile(r'^ {0,3}(`{3,}|~{3,})(.*)$')
+SECTION_LINE = re.compile(r'^(## \d+ [^\n]*? \{#s\d+)\}([ \t]*)$')
 # Syllabus groups in the reference pages, keyed by course id. Chinese headings get
 # generated `_N` anchors, so the groups carry explicit ASCII ids.
 REFERENCE_ANCHORS = {
@@ -89,6 +91,26 @@ def exercise_navigation(text):
         rf'(\|\s*{sections}(?:\s*[、，,]\s*{sections})*\s*\|)\s*([\d、，, ]+)\s*\|',
         links, head)
     return head + separator + body
+
+
+def focus_section_headings(markdown):
+    """Let existing native section headings receive focus without a Tab stop."""
+    lines, fence = [], None
+    for line in markdown.splitlines(keepends=True):
+        text = line.rstrip('\r\n')
+        marker = FENCE.match(text)
+        if marker:
+            token, info = marker.groups()
+            if fence is None:
+                fence = token
+            elif token[0] == fence[0] and len(token) >= len(fence) and not info.strip():
+                fence = None
+        elif fence is None:
+            heading = SECTION_LINE.match(text)
+            if heading:
+                line = heading.group(1) + ' tabindex="-1"}' + heading.group(2) + line[len(text):]
+        lines.append(line)
+    return ''.join(lines)
 
 
 def on_config(config):
@@ -222,6 +244,7 @@ def on_page_markdown(markdown, page, config, files):
                 '含大纲索引、独立讲解与附解析的练习。'
             )
             body = chapter_images(link_chapters(format_exercises(exercise_navigation(body.strip())), course), page)
+            body = focus_section_headings(body)
             toolbar = TOOLBAR.format(id=f'{course["id"]}-{number}')
             # Python-Markdown needs a block wrapper around the dialog element.
             dialog = '<div class="image-dialog-holder">\n\n' + DIALOG + '\n\n</div>\n'
